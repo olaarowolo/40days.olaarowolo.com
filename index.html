@@ -115,6 +115,10 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .daynav button:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
 .daynav button.done{background:rgba(5,150,105,.14);border-color:var(--color-accent);color:#047857}
 .daynav button.active{background:var(--color-primary);border-color:var(--color-primary);color:#fff;box-shadow:var(--shadow-md)}
+.daynav button.current{box-shadow:0 0 0 2px var(--color-primary) inset}
+.daynav button.locked{opacity:.6;filter:grayscale(.6);cursor:not-allowed}
+.daynav button.locked:hover{transform:none;box-shadow:none}
+.daynav button.approved{color:var(--color-accent);border-color:var(--color-accent)}
 .legend{display:flex;gap:var(--space-md);font-size:.75rem;color:var(--color-muted-foreground);margin-top:var(--space-md);flex-wrap:wrap}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .dot{width:12px;height:12px;border-radius:4px;display:inline-block}
@@ -517,6 +521,7 @@ body.drawer-open{overflow:hidden;}
           <form id="signupForm" autocomplete="off">
             <div class="field"><label for="suName">Your name</label><input type="text" id="suName" maxlength="40" placeholder="Firstname"></div>
             <div class="field"><label for="suEmail">Email</label><input type="email" id="suEmail" placeholder="you@example.com"></div>
+            <div class="field" id="suStartWrap" hidden><label for="suStart">Start date</label><input type="date" id="suStart"></div>
             <div class="field"><label for="suPin">PIN (4-6 digits)</label><input type="text" id="suPin" inputmode="numeric" maxlength="6" placeholder="123456"></div>
             <div class="field"><label for="suPinConfirm">Confirm PIN</label><input type="text" id="suPinConfirm" inputmode="numeric" maxlength="6" placeholder="123456"></div>
             <p class="form-err" id="signupErr"></p>
@@ -639,11 +644,6 @@ body.drawer-open{overflow:hidden;}
             <label for="otherReflections">Other reflections</label>
             <textarea id="otherReflections" placeholder="Draft your response here"></textarea>
           </div>
-          <div class="field">
-            <label for="remarks">Remarks</label>
-            <textarea id="remarks" placeholder="Draft your response here"></textarea>
-          </div>
-
           <div class="mentor-comments" id="mentorComments" hidden>
             <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg> Mentor notes for this day</h3>
             <div id="mentorCommentsList"></div>
@@ -766,6 +766,7 @@ body.drawer-open{overflow:hidden;}
       <form id="inviteForm" autocomplete="off" hidden style="display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:flex-end;margin-bottom:var(--space-lg);padding:var(--space-md);background:var(--color-muted);border-radius:var(--radius-md)">
         <div class="field" style="flex:1;min-width:140px;margin:0"><label for="invName">Mentee name</label><input type="text" id="invName" maxlength="40" placeholder="Firstname"></div>
         <div class="field" style="flex:1;min-width:160px;margin:0"><label for="invEmail">Mentee email</label><input type="email" id="invEmail" placeholder="mentee@example.com"></div>
+        <div class="field" style="flex:1;min-width:140px;margin:0"><label for="invStart">Start date</label><input type="date" id="invStart"></div>
         <button type="submit" class="btn btn-primary btn-sm">Send invite</button>
         <p class="form-err" id="inviteErr" style="flex-basis:100%;margin:0"></p>
       </form>
@@ -778,6 +779,12 @@ body.drawer-open{overflow:hidden;}
         <h2 id="mdName"></h2>
         <p class="sub" id="mdMeta" style="color:var(--color-muted-foreground);font-size:.85rem"></p>
         <div class="stats" id="mdStats"></div>
+        <div class="field md-start-field" style="margin-top:var(--space-sm);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label for="setStartDate" style="margin:0;font-size:.85rem">Set start date (day 0)</label>
+          <input type="date" id="setStartDate">
+          <button type="button" class="btn btn-secondary btn-sm" id="setStartDateBtn">Set start date</button>
+          <p class="sub" id="setStartDateErr" style="color:var(--color-destructive);margin:4px 0 0 0;font-size:.8rem"></p>
+        </div>
         <div class="md-calendar">
           <h3>Activity calendar</h3>
           <div id="mdCalendar" class="heatmap" role="img" aria-label="Submission activity calendar"></div>
@@ -799,6 +806,7 @@ body.drawer-open{overflow:hidden;}
           </div>
         </div>
       </div>
+      <div id="mdApprovals"></div>
       <div id="mdRecords"></div>
     </div>
   </div>
@@ -818,6 +826,10 @@ body.drawer-open{overflow:hidden;}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         Restart journey
       </button>
+      <button type="button" class="btn btn-secondary" id="fillPrevBtn" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Fill previous day
+      </button>
     </div>
   </div>
 </div>
@@ -834,6 +846,7 @@ body.drawer-open{overflow:hidden;}
     responses: "pdp.responses",
     blackpage: "pdp.blackpage",
     comments: "pdp.comments",
+    approvals: "pdp.approvals",
     session: "pdp.session",
     auth: "pdp.auth"
   };
@@ -843,8 +856,17 @@ body.drawer-open{overflow:hidden;}
   function $(id){ return document.getElementById(id); }
   function uuid(){ return (hasServer && Utilities) ? "" : (Date.now().toString(36) + Math.random().toString(36).slice(2)); }
 
+  function localApprovals(){ return readJSON(LS.approvals, {}); }
+  function currentDayFromStartLocal(mentee){
+    var start = new Date((mentee && mentee.startDate) || (mentee && mentee.createdAt) || new Date());
+    var today = new Date(); var dayMs = 86400000;
+    var cd = Math.floor((today.getTime() - start.getTime()) / dayMs);
+    return Math.max(0, Math.min(TOTAL_DAYS, cd));
+  }
+
   var session = { token: null, role: null, firstName: "", email: "" };
   var pendingInviteToken = null;
+  var pendingInviteStartDate = null;
 
   function toast(msg){
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
@@ -921,14 +943,14 @@ body.drawer-open{overflow:hidden;}
       if(mentees[email]) return Promise.resolve({ok:false,error:"An account with that email already exists."});
       var id = "m-" + Date.now().toString(36) + Math.random().toString(36).slice(2);
       var salt = "local-" + Date.now().toString(36);
-      mentees[email] = { menteeId:id, firstName:p.firstName, email:email, salt:salt, pinHash:hashPinLocal(pin, salt), createdAt:new Date().toISOString(), lastAccessAt:null, mentorEmail: invite ? invite.mentorEmail : "olaarowolo.uk@gmail.com", restartedAt:null };
+      mentees[email] = { menteeId:id, firstName:p.firstName, email:email, salt:salt, pinHash:hashPinLocal(pin, salt), createdAt:new Date().toISOString(), lastAccessAt:null, mentorEmail: invite ? invite.mentorEmail : "olaarowolo.uk@gmail.com", restartedAt:null, startDate: invite ? (invite.startDate||null) : null };
       writeJSON(LS.mentees, mentees);
       if(invite){ invite.used = true; try { localStorage.setItem("pdp.invite."+p.inviteToken, JSON.stringify(invite)); } catch(e){} }
       var token = localIssue("mentee", id);
       return Promise.resolve({ok:true, menteeId:id, firstName:p.firstName, email:email, role:"mentee", token:token});
     },
     createInvite: function(p){
-      if(hasServer) return callServer("createInvite", { token: session.token, firstName: p.firstName, email: p.email });
+      if(hasServer) return callServer("createInvite", { token: session.token, firstName: p.firstName, email: p.email, startDate: p.startDate });
       p = p || {};
       var email = String(p.email||"").trim().toLowerCase();
       var firstName = String(p.firstName||"").trim();
@@ -936,7 +958,7 @@ body.drawer-open{overflow:hidden;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ok:false,error:"Please enter a valid email."});
       if(localMentees()[email]) return Promise.resolve({ok:false,error:"An account with that email already exists."});
       var token = "local-" + Date.now().toString(36) + Math.random().toString(36).slice(2);
-      var data = { firstName:firstName, email:email, mentorEmail:(session.email||"olaarowolo.uk@gmail.com").toLowerCase(), used:false, expiresAt: Date.now()+7*24*60*60*1000 };
+      var data = { firstName:firstName, email:email, mentorEmail:(session.email||"olaarowolo.uk@gmail.com").toLowerCase(), startDate:p.startDate||null, used:false, expiresAt: Date.now()+7*24*60*60*1000 };
       try { localStorage.setItem("pdp.invite."+token, JSON.stringify(data)); } catch(e){}
       var url = location.origin + location.pathname + "?invite=" + token;
       return Promise.resolve({ok:true, email:email, previewLink:url});
@@ -947,7 +969,7 @@ body.drawer-open{overflow:hidden;}
       if(!raw) return Promise.resolve({ok:false,error:"This invite link is invalid or has expired."});
       var data; try { data = JSON.parse(raw); } catch(e){ return Promise.resolve({ok:false,error:"This invite link is invalid or has expired."}); }
       if(!data || data.used || (data.expiresAt && Date.now()>data.expiresAt)) return Promise.resolve({ok:false,error:"This invite link is invalid or has expired."});
-      return Promise.resolve({ok:true, firstName:data.firstName, email:data.email, mentorEmail:data.mentorEmail});
+      return Promise.resolve({ok:true, firstName:data.firstName, email:data.email, mentorEmail:data.mentorEmail, startDate:data.startDate||null});
     },
     requestLogin: function(p){
       if(hasServer) return callServer("requestLogin", p);
@@ -1087,16 +1109,18 @@ body.drawer-open{overflow:hidden;}
       var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
       var all = localResponses(); var rows = all[me.id] || {};
       var completed = {}; Object.keys(rows).forEach(function(d){ completed[d]=true; });
-      var count = Object.keys(completed).length, current=1;
-      for(var i=1;i<=TOTAL_DAYS;i++){ if(!completed[i]){ current=i; break; } current=TOTAL_DAYS; }
+      var count = Object.keys(completed).length;
+      var m = findMenteeById(me.id);
+      var current = currentDayFromStartLocal(m);
       var st = computeStreak(completed);
       var arr = Object.keys(rows).map(function(d){ return rows[d]; });
       var cal = localCalStats(arr);
-      var m = findMenteeById(me.id);
       var mentorEmail = m ? (m.mentorEmail || "") : "";
       var mentorRec = mentorEmail ? localMentors()[mentorEmail] : null;
       var mentorName = mentorRec ? (mentorRec.firstName || "") : "";
-      return Promise.resolve({ok:true, total:TOTAL_DAYS, completed:completed, completedCount:count, currentDay:current, currentStreak:st.current, longestStreak:st.longest, calendarStreak:cal.current, bestCalendarStreak:cal.longest, lastSubmitDate:cal.lastKey, submittedToday: cal.lastKey===cal.todayKey, streakBroken: cal.broken, firstName:m?m.firstName:"", email:m?m.email:"", mentorEmail:mentorEmail, mentorName:mentorName});
+      var ap = localApprovals(); var approved = [];
+      Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===String(me.id) && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=1&&d<=TOTAL_DAYS) approved.push(d); } }); });
+      return Promise.resolve({ok:true, total:TOTAL_DAYS, completed:completed, completedCount:count, currentDay:current, currentStreak:st.current, longestStreak:st.longest, calendarStreak:cal.current, bestCalendarStreak:cal.longest, lastSubmitDate:cal.lastKey, submittedToday: cal.lastKey===cal.todayKey, streakBroken: cal.broken, firstName:m?m.firstName:"", email:m?m.email:"", mentorEmail:mentorEmail, mentorName:mentorName, approvedBackdates:approved});
     },
     getDay: function(day){
       if(hasServer) return callServer("getMenteeDay", session.token, day);
@@ -1108,6 +1132,18 @@ body.drawer-open{overflow:hidden;}
     saveDay: function(payload){
       if(hasServer) return callServer("saveMenteeDay", session.token, payload);
       var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
+      var day = parseInt(payload.day, 10);
+      if (!(day >= 0 && day <= TOTAL_DAYS)) return Promise.resolve({ok:false,error:"Invalid day."});
+      var m = findMenteeById(me.id);
+      var currentDay = currentDayFromStartLocal(m);
+      if (day > currentDay) return Promise.resolve({ok:false,error:"You can only fill today's day (" + currentDay + ")."});
+      if (day < currentDay) {
+        var ap = localApprovals(); var found = null;
+        Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(!found && String(a.MenteeId||a.menteeId||'')===String(me.id) && parseInt(a.Day||a.day,10)===day && String(a.Used||'').toLowerCase()!=='yes'){ found = a; } }); });
+        if(!found) return Promise.resolve({ok:false,error:"Filling day " + day + " requires mentor approval."});
+        found.Used = 'yes';
+        try { writeJSON(LS.approvals, ap); } catch(e){}
+      }
       var all = localResponses(); all[me.id] = all[me.id] || {};
       var now = new Date().toISOString();
       var existing = all[me.id][payload.day];
@@ -1115,7 +1151,7 @@ body.drawer-open{overflow:hidden;}
         day: payload.day, firstName: (findMenteeById(me.id)||{}).firstName || "",
         whatIsGodSaying: payload.whatIsGodSaying, howToApply: payload.howToApply,
         stepTomorrow: payload.stepTomorrow, otherReflections: payload.otherReflections,
-        remarks: payload.remarks, submittedAt: existing?existing.submittedAt:now, updatedAt: now
+        remarks: (payload.remarks !== undefined ? payload.remarks : (existing ? existing.remarks : "")), submittedAt: existing?existing.submittedAt:now, updatedAt: now
       };
       writeJSON(LS.responses, all);
       var mm = findMenteeById(me.id);
@@ -1132,7 +1168,7 @@ body.drawer-open{overflow:hidden;}
       return Promise.resolve({ok:true});
     },
     getBlackPage: function(){
-      if(hasServer) return callServer("getBlackPage");
+      if(hasServer) return callServer("getBlackPage", session.token);
       return Promise.resolve(readJSON(LS.blackpage, []));
     },
     listMentees: function(){
@@ -1160,7 +1196,10 @@ body.drawer-open{overflow:hidden;}
       var completed = {}; responses.forEach(function(r){ completed[r.day]=true; });
       var st = computeStreak(completed);
       var lastAt = m.lastAccessAt || lastActivityFromRows(rows);
-      return Promise.resolve({ok:true, mentee:{ menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt }, responses:responses, comments:flat, progress:{ completed:completed, completedCount:Object.keys(completed).length, currentStreak:st.current, longestStreak:st.longest }});
+      var cur = currentDayFromStartLocal(m);
+      var ap = localApprovals(); var approved = [];
+      Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===menteeId && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=1&&d<=TOTAL_DAYS) approved.push(d); } }); });
+      return Promise.resolve({ok:true, mentee:{ menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt }, responses:responses, comments:flat, progress:{ completed:completed, completedCount:Object.keys(completed).length, currentDay:cur, currentStreak:st.current, longestStreak:st.longest, approvedBackdates:approved }});
     },
     addComment: function(payload){
       if(hasServer) return callServer("addComment", session.token, payload);
@@ -1169,6 +1208,24 @@ body.drawer-open{overflow:hidden;}
       all[payload.menteeId][payload.day] = all[payload.menteeId][payload.day] || [];
       all[payload.menteeId][payload.day].push({ comment: payload.comment, createdAt: new Date().toISOString() });
       writeJSON(LS.comments, all);
+      return Promise.resolve({ok:true});
+    },
+    saveMentorRemark: function(payload){
+      if(hasServer) return callServer("saveMentorRemark", session.token, payload);
+      var me = localResolve(session.token); if(!me || me.kind!=="mentor") return Promise.resolve({ok:false,error:"Mentor session required."});
+      var all = localResponses(); all[payload.menteeId] = all[payload.menteeId] || {};
+      var row = all[payload.menteeId][payload.day];
+      if(!row) return Promise.resolve({ok:false,error:"No reflection found for this day."});
+      row.remarks = String(payload.remarks || '');
+      writeJSON(LS.responses, all);
+      return Promise.resolve({ok:true});
+    },
+    approveBackdate: function(payload){
+      if(hasServer) return callServer("approveBackdate", session.token, payload);
+      var me = localResolve(session.token); if(!me || me.kind!=="mentor") return Promise.resolve({ok:false,error:"Mentor session required."});
+      var ap = localApprovals(); ap[payload.menteeId] = ap[payload.menteeId] || [];
+      ap[payload.menteeId].push({ ApprovalId: uuid(), MenteeId: payload.menteeId, MentorEmail: session.email, Day: payload.day, CreatedAt: new Date().toISOString(), Used: 'no' });
+      writeJSON(LS.approvals, ap);
       return Promise.resolve({ok:true});
     }
   };
@@ -1319,10 +1376,10 @@ body.drawer-open{overflow:hidden;}
     $("signupErr").textContent = "";
     var pin = $("suPin").value, confirm = $("suPinConfirm").value;
     if(pin !== confirm){ $("signupErr").textContent = "PINs do not match."; return; }
-    api.createMentee({ firstName:$("suName").value.trim(), email:$("suEmail").value.trim(), pin:pin, inviteToken: pendingInviteToken })
+    api.createMentee({ firstName:$("suName").value.trim(), email:$("suEmail").value.trim(), pin:pin, inviteToken: pendingInviteToken, startDate: pendingInviteStartDate })
       .then(function(res){
         if(!res.ok){ $("signupErr").textContent = res.error || "Could not create account."; return; }
-        pendingInviteToken = null;
+        pendingInviteToken = null; pendingInviteStartDate = null;
         $("suEmail").readOnly = false;
         enterMentee({ token: res.token, role: "mentee", firstName: res.firstName, email: res.email });
       });
@@ -1382,6 +1439,7 @@ body.drawer-open{overflow:hidden;}
     session.token = res.token;
     session.role = "mentor";
     session.email = (res.email || "").toLowerCase();
+    session.firstName = res.firstName || res.name || "";
     persistSession();
     show("mentor");
     updateAuthNav();
@@ -1488,7 +1546,7 @@ body.drawer-open{overflow:hidden;}
     nav.innerHTML = "";
     var completed = (p && p.completed) || {};
     var current = (p && p.currentDay) || 1;
-    for(var d=1; d<=TOTAL_DAYS; d++){
+    for(var d=0; d<=TOTAL_DAYS; d++){
       var b = document.createElement("button");
       b.type = "button"; b.textContent = d; b.setAttribute("role","tab");
       if(completed[d]) b.classList.add("done");
@@ -1655,15 +1713,33 @@ body.drawer-open{overflow:hidden;}
     var name = (session.firstName || "").trim();
     $("greeting").textContent = "Dear " + (name || "Friend") + ",";
   }
+  function firstIncomplete(completed){
+    for(var i=0;i<=TOTAL_DAYS;i++){ if(!completed[i]) return i; }
+    return TOTAL_DAYS;
+  }
   function renderDaynav(){
-    var nav = $("daynav"); nav.innerHTML = "";
-    for(let d=1; d<=TOTAL_DAYS; d++){
+    var nav = $("daynav"); if(!nav) return; nav.innerHTML = "";
+    var current = mstate.currentDay || 0;
+    var completed = mstate.completed || {};
+    var approved = {}; (mstate.approvedBackdates||[]).forEach(function(d){ approved[d]=true; });
+    for(let d=0; d<=TOTAL_DAYS; d++){
       var b = document.createElement("button");
       b.type = "button"; b.textContent = d; b.setAttribute("role","tab");
-      if(mstate.completed[d]) b.classList.add("done");
+      b.setAttribute("title", d === current ? "Today — fill now" : (d < current ? "Backdate — needs mentor approval" : "Not yet available"));
+      if(completed[d]) b.classList.add("done");
+      else if(d === current) b.classList.add("current");
+      else if(d < current && !approved[d]) b.classList.add("locked");
+      else if(d < current && approved[d]) b.classList.add("approved");
+      else if(d > current) b.classList.add("locked");
       if(d === mstate.day) b.classList.add("active");
       b.setAttribute("aria-selected", d === mstate.day ? "true":"false");
-      b.addEventListener("click", function(){ loadDay(d); });
+      b.addEventListener("click", (function(day){
+        return function(){
+          if(completed[day] || day === current || approved[day]){ loadDay(day); return; }
+          if(day < current){ toast("Day " + day + " needs mentor approval."); return; }
+          toast("Day " + day + " is not available yet."); 
+        };
+      })(d));
       nav.appendChild(b);
     }
   }
@@ -1712,7 +1788,6 @@ body.drawer-open{overflow:hidden;}
     $("howToApply").value = (data && data.howToApply) || "";
     $("stepTomorrow").value = (data && data.stepTomorrow) || "";
     $("otherReflections").value = (data && data.otherReflections) || "";
-    $("remarks").value = (data && data.remarks) || "";
     $("formTitle").textContent = "Day " + mstate.day + " \u2014 Your reflection";
     mstate.lastSaved = (data && (data.submittedAt || data.updatedAt)) || null;
     renderLastSaved();
@@ -1724,12 +1799,11 @@ body.drawer-open{overflow:hidden;}
       whatIsGodSaying: $("whatIsGodSaying").value,
       howToApply: $("howToApply").value,
       stepTomorrow: $("stepTomorrow").value,
-      otherReflections: $("otherReflections").value,
-      remarks: $("remarks").value
+      otherReflections: $("otherReflections").value
     };
   }
   function loadDay(day){
-    mstate.day = Math.max(1, Math.min(TOTAL_DAYS, day));
+    mstate.day = Math.max(0, Math.min(TOTAL_DAYS, day));
     renderDaynav();
     api.getDay(mstate.day).then(function(res){
       if(!res.ok){ toast(res.error || "Could not load day"); return; }
@@ -1737,14 +1811,46 @@ body.drawer-open{overflow:hidden;}
       fillForm(data);
     });
   }
+  function updateHomeStatsFromState(){
+    if(!$("homeStatA")) return;
+    var done = Object.keys(mstate.completed).length;
+    var s = computeStreak(mstate.completed);
+    setHomeStat(s.current,"Day streak",s.longest,"Best streak",done,"Days done");
+  }
   function save(){
     var payload = collect();
+    var day = parseInt(payload.day, 10);
+    var current = mstate.currentDay || 0;
+    if (day < 0 || day > TOTAL_DAYS){ toast("Invalid day."); $("saveBtn").disabled = false; return; }
+    if (day > current){ toast("You can only fill today's day (" + current + ")."); $("saveBtn").disabled = false; return; }
+    if (day < current){
+      var allowed = false; (mstate.approvedBackdates||[]).forEach(function(d){ if(d===day) allowed=true; });
+      if(!allowed){ toast("Filling day " + day + " needs mentor approval."); $("saveBtn").disabled = false; return; }
+    }
     $("saveBtn").disabled = true;
     api.saveDay(payload).then(function(res){
-      if(!res.ok){ toast(res.error || "Could not save"); return; }
+      if(!res || !res.ok){ toast((res && res.error) || "Could not save"); $("saveBtn").disabled = false; return; }
       mstate.completed[payload.day] = true;
+      if(day < current){ mstate.approvedBackdates = (mstate.approvedBackdates||[]).filter(function(d){ return d!==day; });
+        api.getProgress().then(function(p2){
+          if(p2.ok){
+            mstate.completed = p2.completed || {};
+            mstate.currentDay = p2.currentDay || 0;
+            mstate.approvedBackdates = p2.approvedBackdates || [];
+            if(p2.streakBroken && !mstate.restarted){
+              var fp = $("fillPrevBtn"); var prevDay = Math.max(0, (p2.currentDay || 0) - 1);
+              if(!mstate.completed[prevDay] && (mstate.approvedBackdates||[]).indexOf(prevDay) >= 0){
+                fp.hidden = false; fp.setAttribute("data-day", prevDay);
+              } else { fp.hidden = true; }
+            }
+          }
+          renderRing(); renderDaynav(); renderLastSaved(); updateHomeStatsFromState();
+          toast("Day " + payload.day + " saved");
+        }).catch(function(){ renderRing(); renderDaynav(); renderLastSaved(); updateHomeStatsFromState(); toast("Day " + payload.day + " saved"); });
+        return;
+      }
       mstate.lastSaved = res.updatedAt || new Date().toISOString();
-      renderRing(); renderDaynav(); renderLastSaved();
+      renderRing(); renderDaynav(); renderLastSaved(); updateHomeStatsFromState();
       toast("Day " + payload.day + " saved");
     }).catch(function(){ toast("Could not save. Please try again."); })
       .then(function(){ $("saveBtn").disabled = false; });
@@ -1774,7 +1880,8 @@ body.drawer-open{overflow:hidden;}
         return;
       }
       mstate.completed = p.completed || {};
-      mstate.currentDay = p.currentDay || 1;
+      mstate.currentDay = p.currentDay || 0;
+      mstate.approvedBackdates = p.approvedBackdates || [];
       mstate.posts = posts || [];
       if(p.firstName) session.firstName = p.firstName;
       updateGreeting(); renderBlackPage();
@@ -1787,10 +1894,17 @@ body.drawer-open{overflow:hidden;}
       if(p.streakBroken && !mstate.restarted){
         var when = p.lastSubmitDate || "your last visit";
         $("haltMsg").textContent = "Your last reflection was on " + when + ". You missed a day, so your "
-          + (p.calendarStreak || 0) + "-day streak was reset. Restart your journey, then complete today's reflection to begin a new streak.";
+          + (p.calendarStreak || 0) + "-day streak was reset. You can either restart the journey, or ask your mentor to approve backdating the previous day (" 
+          + (p.currentDay - 1) + ") and fill it here to cover the broken streak.";
         $("haltModal").hidden = false;
+        var fp = $("fillPrevBtn"); var prevDay = Math.max(0, (p.currentDay || 0) - 1);
+        if(!mstate.completed[prevDay] && (mstate.approvedBackdates||[]).indexOf(prevDay) >= 0){
+          fp.hidden = false; fp.setAttribute("data-day", prevDay);
+        } else {
+          fp.hidden = true;
+        }
       }
-      loadDay(p.currentDay || 1);
+      loadDay(p.currentDay || 0);
     }).catch(function(){ loadDay(1); });
   }
 
@@ -1878,7 +1992,9 @@ body.drawer-open{overflow:hidden;}
   function renderMentorDetail(res){
     var m = res.mentee || {};
     $("mdName").textContent = m.firstName || "Mentee";
-    $("mdMeta").textContent = [m.email, m.lastAccessAt ? ("Last active " + formatDateTime(m.lastAccessAt)) : "Never signed in"].filter(Boolean).join(" \u00b7 ");
+    var sd = m.StartDate ? new Date(m.StartDate).toISOString().slice(0,10) : null;
+    $("mdMeta").textContent = [m.email, sd ? ("Start " + sd) : "", m.lastAccessAt ? ("Last active " + formatDateTime(m.lastAccessAt)) : "Never signed in"].filter(Boolean).join(" \u00b7 ");
+    $("setStartDate").value = sd || "";
     var p = res.progress || {};
     var stats = $("mdStats"); stats.innerHTML = "";
     [["Days done", (p.completedCount||0)], ["Day streak", (p.currentStreak||0)], ["Best streak", (p.longestStreak||0)]].forEach(function(pair){
@@ -1889,6 +2005,43 @@ body.drawer-open{overflow:hidden;}
     });
 
     renderHeatmap($("mdCalendar"), res.responses || []);
+
+    var currentDay = p.currentDay || 0;
+    var approved = {}; (p.approvedBackdates||[]).forEach(function(d){ approved[d]=true; });
+    var completedDays = {}; (res.responses||[]).forEach(function(r){ completedDays[r.day]=true; });
+    var apBox = $("mdApprovals"); apBox.innerHTML = "";
+    var apTitle = document.createElement("div"); apTitle.className = "stat";
+    apTitle.textContent = "Backdate approvals · current day " + currentDay;
+    apBox.appendChild(apTitle);
+    var pending = []; var approvable = [];
+    for(var d=0; d<currentDay; d++){
+      if(completedDays[d]) continue;
+      if(approved[d]) pending.push(d); else approvable.push(d);
+    }
+    if(pending.length){
+      var pl = document.createElement("div"); pl.className = "sub"; pl.style.margin = "6px 0 2px 0";
+      pl.textContent = "Pending: Day " + pending.join(", ") + " (approved, awaiting mentee fill).";
+      apBox.appendChild(pl);
+    }
+    if(approvable.length){
+      var al = document.createElement("div"); al.className = "sub"; al.style.margin = "6px 0 2px 0";
+      al.textContent = "Approve backdate for: ";
+      approvable.forEach(function(d){
+        var bb = document.createElement("button"); bb.type="button"; bb.className="btn btn-secondary btn-sm"; bb.textContent = "Day "+d;
+        bb.addEventListener("click", function(){
+          api.approveBackdate({ menteeId: mentorState.selectedId, day: d }).then(function(res){
+            if(!res.ok){ toast(res.error || "Could not approve"); return; }
+            toast("Approved backdate day " + d); openMentee(mentorState.selectedId);
+          });
+        });
+        al.appendChild(bb);
+      });
+      apBox.appendChild(al);
+    }
+    if(!pending.length && !approvable.length){
+      var empty = document.createElement("div"); empty.className="sub"; empty.textContent = "No backdates needing approval.";
+      apBox.appendChild(empty);
+    }
 
     $("reassignEmail").value = m.mentorEmail || "";
     api.listMentors().then(function(res){
@@ -1932,7 +2085,20 @@ body.drawer-open{overflow:hidden;}
       ans("How can I apply this truth today?", r.howToApply);
       ans("Step for tomorrow", r.stepTomorrow);
       ans("Other reflections", r.otherReflections);
-      ans("Remarks", r.remarks);
+
+      var rm = document.createElement("div"); rm.className = "remark-editor";
+      var rml = document.createElement("label"); rml.textContent = "Mentor remarks";
+      var rmt = document.createElement("textarea"); rmt.placeholder = "Add remarks for this day…"; rmt.value = r.remarks || "";
+      var rmb = document.createElement("button"); rmb.type = "button"; rmb.className = "btn btn-primary btn-sm"; rmb.textContent = "Save remarks";
+      rmb.addEventListener("click", function(){
+        var val = rmt.value.trim(); rmb.disabled = true;
+        api.saveMentorRemark({ menteeId: mentorState.selectedId, day: day, remarks: val }).then(function(res2){
+          rmb.disabled = false;
+          if(!res2.ok){ toast(res2.error || "Could not save remarks"); return; }
+          toast("Remarks saved"); openMentee(mentorState.selectedId);
+        });
+      });
+      rm.appendChild(rml); rm.appendChild(rmt); rm.appendChild(rmb); card.appendChild(rm);
 
       var comments = document.createElement("div"); comments.className = "comments";
       (commentsByDay[day]||[]).forEach(function(c){
@@ -2107,13 +2273,13 @@ body.drawer-open{overflow:hidden;}
 
     $("inviteToggle").addEventListener("click", function(){
       var f = $("inviteForm"); f.hidden = !f.hidden;
-      if(!f.hidden){ $("inviteErr").textContent = ""; $("invName").focus(); }
+      if(!f.hidden){ $("inviteErr").textContent = ""; $("invName").focus(); var today = new Date().toISOString().slice(0,10); if(!$("invStart").value) $("invStart").value = today; }
     });
     $("inviteForm").addEventListener("submit", function(e){
       e.preventDefault();
       $("inviteErr").textContent = "";
       var btn = this.querySelector("button[type=submit]"); btn.disabled = true;
-      api.createInvite({ firstName:$("invName").value.trim(), email:$("invEmail").value.trim() }).then(function(res){
+      api.createInvite({ firstName:$("invName").value.trim(), email:$("invEmail").value.trim(), startDate:$("invStart").value }).then(function(res){
         btn.disabled = false;
         if(!res.ok){ $("inviteErr").textContent = res.error || "Could not send invite."; return; }
         $("invName").value = ""; $("invEmail").value = "";
@@ -2131,14 +2297,30 @@ body.drawer-open{overflow:hidden;}
       });
     });
 
+    $("setStartDateBtn").addEventListener("click", function(){
+      var sd = $("setStartDate").value.trim(); $("setStartDateErr").textContent = "";
+      if(!sd){ $("setStartDateErr").textContent = "Pick a date."; return; }
+      var btn = $("setStartDateBtn"); btn.disabled = true;
+      api.setStartDate({ menteeId: mentorState.selectedId, startDate: sd }).then(function(res){
+        btn.disabled = false;
+        if(!res.ok){ $("setStartDateErr").textContent = res.error || "Could not set start date."; return; }
+        toast("Start date set to " + res.startDate);
+        openMentee(mentorState.selectedId);
+      });
+    });
+
     $("restartBtn").addEventListener("click", function(){
       api.restartJourney().then(function(res){
         if(!res.ok){ toast(res.error || "Could not restart"); return; }
         mstate.restarted = true;
         $("haltModal").hidden = true;
         toast("Journey restarted \u2014 complete today to start a new streak");
-        loadDay(mstate.currentDay || 1);
+        loadDay(mstate.currentDay || 0);
       });
+    });
+    $("fillPrevBtn").addEventListener("click", function(){
+      var day = parseInt($("fillPrevBtn").getAttribute("data-day") || "0", 10);
+      if(day >= 0){ $("haltModal").hidden = true; loadDay(day); }
     });
 
     var loginToken = (function(){
@@ -2152,11 +2334,14 @@ body.drawer-open{overflow:hidden;}
         try { history.replaceState(null, "", location.pathname); } catch(e){}
         if(!res || !res.ok){ toast((res && res.error) || "Invite link invalid or expired"); show("auth"); setAuthTab("mentee"); setMenteeMode("signup"); return; }
         pendingInviteToken = inviteToken;
+        pendingInviteStartDate = res.startDate || null;
         setAuthTab("mentee"); setMenteeMode("signup");
         show("auth");
         $("suName").value = res.firstName || "";
         $("suEmail").value = res.email || "";
         $("suEmail").readOnly = true;
+        var sw = $("suStartWrap"); var ss = $("suStart");
+        if(pendingInviteStartDate){ sw.hidden = false; ss.value = pendingInviteStartDate; } else { sw.hidden = true; ss.value = ""; }
         $("suPin").focus();
         toast("You've been invited \u2014 set your PIN to begin");
       }).catch(function(){ toast("Invite link invalid or expired"); show("auth"); });

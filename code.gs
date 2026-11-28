@@ -23,16 +23,17 @@ var CONFIG = {
   DEFAULT_MENTOR: 'olaarowolo.uk@gmail.com',
   REMINDER_HOUR: 8,
   SENDER_NAME: '40 Days Tracker',
-  TABS: ['Mentees', 'Mentors', 'Responses', 'BlackPage', 'MentorComments', 'Invites', 'Messages']
+  TABS: ['Mentees', 'Mentors', 'Responses', 'BlackPage', 'MentorComments', 'Invites', 'BackdateApprovals', 'Messages']
 };
 
 var HEADERS = {
   Mentees: ['MenteeId', 'Name', 'Email', 'PinHash', 'Salt', 'MentorEmail', 'StartDate', 'CreatedAt'],
   Mentors: ['MentorId', 'Name', 'Email', 'PinHash', 'Salt', 'CreatedAt'],
   Responses: ['ResponseId', 'MenteeId', 'Day', 'Q1', 'Q2', 'Q3', 'OtherReflections', 'Remarks', 'SubmittedAt', 'UpdatedAt'],
-  BlackPage: ['PostId', 'MenteeId', 'AuthorName', 'Text', 'CreatedAt'],
+  BlackPage: ['PostId', 'MenteeId', 'AuthorName', 'Day', 'Text', 'CreatedAt'],
   MentorComments: ['CommentId', 'MenteeId', 'MentorEmail', 'Day', 'Text', 'CreatedAt'],
-  Invites: ['InviteId', 'Token', 'Name', 'Email', 'MentorEmail', 'Type', 'CreatedAt', 'ExpiresAt', 'Used'],
+  Invites: ['InviteId', 'Token', 'Name', 'Email', 'MentorEmail', 'Type', 'StartDate', 'CreatedAt', 'ExpiresAt', 'Used'],
+  BackdateApprovals: ['ApprovalId', 'MenteeId', 'MentorEmail', 'Day', 'CreatedAt', 'Used'],
   Messages: ['MessageId', 'FromEmail', 'ToEmail', 'MenteeId', 'Body', 'CreatedAt', 'Read']
 };
 
@@ -98,7 +99,7 @@ function seedSampleResponses_() {
   var today = new Date();
   mentees.slice(0, 3).forEach(function (m, mi) {
     var days = 3 + mi;
-    for (var d = 1; d <= days; d++) {
+    for (var d = 0; d <= days; d++) {
       var dayDate = new Date(today.getTime() - (days - d) * 86400000);
       sheet.appendRow([
         Utilities.getUuid(), m.MenteeId, d,
@@ -341,18 +342,22 @@ function emailWelcome_(to, name, mentorEmail) {
 
 // ----------------------------- AUTH API -------------------------------------
 
-function signUp(name, email, pin, inviteToken) {
+function signUp(name, email, pin, inviteToken, startDate) {
   email = String(email || '').trim().toLowerCase();
   name = String(name || '').trim();
   validateNameEmail_(name, email);
   validatePin_(pin);
 
   var mentorEmail = CONFIG.DEFAULT_MENTOR;
+  var resolvedStart = null;
   if (inviteToken) {
     var invite = findInvite_(inviteToken);
     if (!invite) throw new Error('Invite invalid or expired.');
     mentorEmail = invite.MentorEmail;
+    if (invite.StartDate) resolvedStart = new Date(invite.StartDate);
   }
+  if (!resolvedStart && startDate) resolvedStart = new Date(startDate);
+  if (!resolvedStart) resolvedStart = new Date();
   if (findMentor_(mentorEmail) === null) {
     throw new Error('Assigned mentor not found. Contact your mentor.');
   }
@@ -362,7 +367,7 @@ function signUp(name, email, pin, inviteToken) {
   var mentee = {
     MenteeId: newId_(), Name: name, Email: email,
     PinHash: cred.hash, Salt: cred.salt, MentorEmail: mentorEmail,
-    StartDate: now_(), CreatedAt: now_()
+    StartDate: resolvedStart, CreatedAt: now_()
   };
   appendRow_('Mentees', mentee);
   if (inviteToken) markInviteUsed_(inviteToken);
@@ -404,7 +409,7 @@ function redeemMagicLink(token) {
   return { token: issueSession_(invite.Email, role), role: role };
 }
 
-function inviteMentee(mentorToken, name, email) {
+function inviteMentee(mentorToken, name, email, startDate) {
   var s = requireSession_(mentorToken, 'mentor');
   email = String(email || '').trim().toLowerCase();
   name = String(name || '').trim();
@@ -420,7 +425,7 @@ function inviteMentee(mentorToken, name, email) {
   var token = newId_();
   appendRow_('Invites', {
     InviteId: newId_(), Token: token, Name: name, Email: email, MentorEmail: mentorEmail,
-    Type: 'mentee', CreatedAt: now_(), ExpiresAt: new Date(Date.now() + CONFIG.INVITE_TTL_MS), Used: 'no'
+    Type: 'mentee', StartDate: String(startDate || ''), CreatedAt: now_(), ExpiresAt: new Date(Date.now() + CONFIG.INVITE_TTL_MS), Used: 'no'
   });
   var link = webAppUrl_() + '?invite=' + token;
   emailInvite_(email, name, mentorEmail, link);
@@ -430,7 +435,14 @@ function inviteMentee(mentorToken, name, email) {
 function redeemInvite(token) {
   var invite = findInvite_(token);
   if (!invite || invite.Type !== 'mentee') throw new Error('Invite invalid or expired.');
-  return { name: invite.Name, email: invite.Email, mentorEmail: invite.MentorEmail };
+  return { name: invite.Name, email: invite.Email, mentorEmail: invite.MentorEmail, startDate: invite.StartDate || null };
+}
+
+function claimInvite(token) {
+  try {
+    var r = redeemInvite(token);
+    return { ok: true, firstName: r.name, email: r.email, mentorEmail: r.mentorEmail, startDate: r.startDate };
+  } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
 
 function findInvite_(token) {
@@ -478,7 +490,7 @@ function getMyRecord(token) {
   var byDay = {};
   responses.forEach(function (r) { byDay[r.Day] = r; });
   var days = [];
-  for (var d = 1; d <= CONFIG.JOURNEY_DAYS; d++) days.push(byDay[d] || null);
+  for (var d = 0; d <= CONFIG.JOURNEY_DAYS; d++) days.push(byDay[d] || null);
   var stats = computeStreaks_(mentee, byDay);
   return { mentee: publicMentee_(mentee), days: days, stats: stats };
 }
@@ -487,7 +499,7 @@ function saveResponse(token, day, answers, otherReflections, remarks) {
   var s = requireSession_(token, 'mentee');
   var mentee = findMenteeByEmail_(s.email);
   day = parseInt(day, 10);
-  if (!(day >= 1 && day <= CONFIG.JOURNEY_DAYS)) throw new Error('Invalid day.');
+  if (!(day >= 0 && day <= CONFIG.JOURNEY_DAYS)) throw new Error('Invalid day.');
   answers = answers || {};
   var existing = readAll_('Responses').filter(function (r) {
     return r.MenteeId === mentee.MenteeId && parseInt(r.Day, 10) === day;
@@ -495,7 +507,7 @@ function saveResponse(token, day, answers, otherReflections, remarks) {
   var payload = {
     MenteeId: mentee.MenteeId, Day: day,
     Q1: String(answers.q1 || ''), Q2: String(answers.q2 || ''), Q3: String(answers.q3 || ''),
-    OtherReflections: String(otherReflections || ''), Remarks: String(remarks || ''),
+    OtherReflections: String(otherReflections || ''), Remarks: existing ? String(existing.Remarks || '') : String(remarks || ''),
     UpdatedAt: now_()
   };
   if (existing) {
@@ -525,14 +537,14 @@ function restartJourney_(token) {
   return { ok: true };
 }
 
-function shareBlackPage(token, text) {
+function shareBlackPage(token, text, day) {
   var s = requireSession_(token, 'mentee');
   var mentee = findMenteeByEmail_(s.email);
   text = String(text || '').trim();
   if (!text) throw new Error('Write something first.');
   appendRow_('BlackPage', {
     PostId: newId_(), MenteeId: mentee.MenteeId, AuthorName: mentee.Name,
-    Text: text, CreatedAt: now_()
+    Day: parseInt(day, 10) || 0, Text: text, CreatedAt: now_()
   });
   return { ok: true };
 }
@@ -542,22 +554,22 @@ function getBlackPage(token) {
   return readAll_('BlackPage')
     .sort(function (a, b) { return new Date(b.CreatedAt) - new Date(a.CreatedAt); })
     .map(function (p) {
-      return { firstName: p.AuthorName || 'A traveler', day: null, thirdQuestion: p.Text || '', createdAt: iso_(p.CreatedAt) };
+      return { firstName: p.AuthorName || 'A traveler', day: p.Day || null, thirdQuestion: p.Text || '', createdAt: iso_(p.CreatedAt) };
     });
 }
 
 function computeStreaks_(mentee, byDay) {
   var daysDone = Object.keys(byDay).length;
   var best = 0, run = 0;
-  for (var d = 1; d <= CONFIG.JOURNEY_DAYS; d++) {
+  for (var d = 0; d <= CONFIG.JOURNEY_DAYS; d++) {
     if (byDay[d]) { run++; best = Math.max(best, run); } else { run = 0; }
   }
   var start = new Date(mentee.StartDate);
   var today = new Date();
   var dayMs = 86400000;
   var current = 0;
-  for (var c = 1; c <= CONFIG.JOURNEY_DAYS; c++) {
-    var dayDate = new Date(start.getTime() + (c - 1) * dayMs);
+  for (var c = 0; c <= CONFIG.JOURNEY_DAYS; c++) {
+    var dayDate = new Date(start.getTime() + c * dayMs);
     if (isSameDay_(dayDate, today) || dayDate < today) {
       if (byDay[c]) current++;
       else if (!isSameDay_(dayDate, today)) { current = 0; break; }
@@ -571,8 +583,8 @@ function isStreakBroken_(mentee, byDay) {
   var start = new Date(mentee.StartDate);
   var today = new Date();
   var dayMs = 86400000;
-  for (var c = 1; c <= CONFIG.JOURNEY_DAYS; c++) {
-    var dayDate = new Date(start.getTime() + (c - 1) * dayMs);
+  for (var c = 0; c <= CONFIG.JOURNEY_DAYS; c++) {
+    var dayDate = new Date(start.getTime() + c * dayMs);
     if (dayDate < today && !isSameDay_(dayDate, today) && !byDay[c]) return true;
   }
   return false;
@@ -580,6 +592,25 @@ function isStreakBroken_(mentee, byDay) {
 
 function isSameDay_(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function currentDayFromStart_(mentee) {
+  var start = new Date(mentee.StartDate || new Date());
+  var today = new Date();
+  var dayMs = 86400000;
+  var cd = Math.floor((today.getTime() - start.getTime()) / dayMs);
+  return Math.max(0, Math.min(CONFIG.JOURNEY_DAYS, cd));
+}
+
+function approvedBackdates_(menteeId) {
+  var out = [];
+  readAll_('BackdateApprovals').forEach(function (a) {
+    if (String(a.MenteeId) === String(menteeId) && String(a.Used || '').toLowerCase() !== 'yes') {
+      var d = parseInt(a.Day, 10);
+      if (d >= 0 && d <= CONFIG.JOURNEY_DAYS) out.push(d);
+    }
+  });
+  return out;
 }
 
 function publicMentee_(m) {
@@ -638,6 +669,39 @@ function reassignMentee_(mentorToken, menteeId, newMentorEmail) {
   if (!findMentorByEmail_(newMentorEmail)) throw new Error('New mentor not found.');
   updateRow_('Mentees', 'MenteeId', menteeId, { MentorEmail: newMentorEmail });
   return { ok: true };
+}
+
+function approveBackdate_(mentorToken, menteeId, day) {
+  var s = requireSession_(mentorToken, 'mentor');
+  var mentee = readAll_('Mentees').filter(function (m) { return m.MenteeId === menteeId; })[0];
+  if (!mentee || String(mentee.MentorEmail||'').toLowerCase() !== String(s.email||'').toLowerCase()) throw new Error('Not authorized.');
+  day = parseInt(day, 10);
+  if (!(day >= 0 && day <= CONFIG.JOURNEY_DAYS)) throw new Error('Invalid day.');
+  var currentDay = currentDayFromStart_(mentee);
+  if (day >= currentDay) throw new Error('Only past days can be approved for backdating.');
+  var already = readAll_('BackdateApprovals').some(function (a) {
+    return String(a.MenteeId) === String(menteeId) && parseInt(a.Day, 10) === day && String(a.Used || '').toLowerCase() !== 'yes';
+  });
+  if (already) throw new Error('Day ' + day + ' already has a pending approval.');
+  var approval = {
+    ApprovalId: newId_(), MenteeId: menteeId, MentorEmail: s.email,
+    Day: day, CreatedAt: now_(), Used: 'no'
+  };
+  appendRow_('BackdateApprovals', approval);
+  notifyMentee(s.email, mentee.Email, menteeId, 'Your mentor approved backdating day ' + day + '. Fill it before it is used.', true);
+  return { ok: true, approval: approval };
+}
+
+function setStartDate_(mentorToken, menteeId, startDate) {
+  var s = requireSession_(mentorToken, 'mentor');
+  var mentee = readAll_('Mentees').filter(function (m) { return m.MenteeId === menteeId; })[0];
+  if (!mentee || String(mentee.MentorEmail||'').toLowerCase() !== String(s.email||'').toLowerCase()) throw new Error('Not authorized.');
+  var parsed = new Date(startDate);
+  if (isNaN(parsed.getTime())) throw new Error('Invalid start date.');
+  parsed.setHours(0,0,0,0);
+  updateRow_('Mentees', 'MenteeId', menteeId, { StartDate: parsed });
+  notifyMentee(s.email, mentee.Email, menteeId, 'Your mentor set your journey start date to ' + parsed.toDateString() + '.', true);
+  return { ok: true, startDate: parsed };
 }
 
 // ----------------------------- TWO-WAY MESSAGES -----------------------------
@@ -818,7 +882,7 @@ function feMs_(k) {
 function createMentee(p) {
   try {
     p = p || {};
-    var r = signUp(p.firstName, p.email, p.pin, p.inviteToken);
+    var r = signUp(p.firstName, p.email, p.pin, p.inviteToken, p.startDate);
     return { ok: true, menteeId: r.mentee.MenteeId, firstName: p.firstName, email: (p.email || '').trim().toLowerCase(), role: 'mentee', token: r.token };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
@@ -897,10 +961,10 @@ function createInvite(p) {
     var token = newId_();
     appendRow_('Invites', {
       InviteId: newId_(), Token: token, Name: name, Email: email, MentorEmail: s.email,
-      Type: 'mentee', CreatedAt: now_(), ExpiresAt: new Date(Date.now() + CONFIG.INVITE_TTL_MS), Used: 'no'
+      Type: 'mentee', StartDate: String(p.startDate || ''), CreatedAt: now_(), ExpiresAt: new Date(Date.now() + CONFIG.INVITE_TTL_MS), Used: 'no'
     });
     var link = webAppUrl_() + '?invite=' + token;
-    emailInvite_(email, name, mentorEmail, link);
+    emailInvite_(email, name, s.email, link);
     return { ok: true, email: email, previewLink: '?invite=' + token };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
@@ -909,7 +973,7 @@ function claimInvite(token) {
   try {
     var inv = findInvite_(token);
     if (!inv || inv.Type !== 'mentee') return { ok: false, error: 'This invite link is invalid or has expired.' };
-    return { ok: true, firstName: inv.Name, email: inv.Email, mentorEmail: inv.MentorEmail };
+    return { ok: true, firstName: inv.Name, email: inv.Email, mentorEmail: inv.MentorEmail, startDate: inv.StartDate || null };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
 
@@ -922,8 +986,8 @@ function getMenteeProgress(token) {
     var responses = readAll_('Responses').filter(function (r) { return r.MenteeId === mentee.MenteeId; });
     var byDay = {}; responses.forEach(function (r) { byDay[parseInt(r.Day, 10)] = r; });
     var completed = {}; Object.keys(byDay).forEach(function (d) { completed[d] = true; });
-    var count = Object.keys(completed).length, current = 1;
-    for (var i = 1; i <= CONFIG.JOURNEY_DAYS; i++) { if (!completed[i]) { current = i; break; } current = CONFIG.JOURNEY_DAYS; }
+    var count = Object.keys(completed).length;
+    var current = currentDayFromStart_(mentee);
     var stats = computeStreaks_(mentee, byDay);
     var cal = feCalendarStats_(responses);
     var mentor = findMentorByEmail_(mentee.MentorEmail);
@@ -933,7 +997,8 @@ function getMenteeProgress(token) {
       calendarStreak: cal.current, bestCalendarStreak: cal.longest,
       lastSubmitDate: cal.lastKey, submittedToday: cal.lastKey === cal.todayKey,
       streakBroken: stats.broken, firstName: mentee.Name, email: mentee.Email,
-      mentorEmail: mentee.MentorEmail, mentorName: mentor ? mentor.Name : ''
+      mentorEmail: mentee.MentorEmail, mentorName: mentor ? mentor.Name : '',
+      approvedBackdates: approvedBackdates_(mentee.MenteeId)
     };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
@@ -958,6 +1023,16 @@ function saveMenteeDay(token, payload) {
     var mentee = findMenteeByEmail_(s.email);
     payload = payload || {};
     var day = parseInt(payload.day, 10);
+    if (!(day >= 0 && day <= CONFIG.JOURNEY_DAYS)) throw new Error('Invalid day.');
+    var currentDay = currentDayFromStart_(mentee);
+    if (day > currentDay) throw new Error('You can only fill today\'s day (' + currentDay + ').');
+    if (day < currentDay) {
+      var approvals = readAll_('BackdateApprovals').filter(function (a) {
+        return String(a.MenteeId) === String(mentee.MenteeId) && parseInt(a.Day, 10) === day && String(a.Used || '').toLowerCase() !== 'yes';
+      });
+      if (!approvals[0]) throw new Error('Filling day ' + day + ' requires mentor approval.');
+      updateRow_('BackdateApprovals', 'ApprovalId', approvals[0].ApprovalId, { Used: 'yes' });
+    }
     var answers = { q1: payload.whatIsGodSaying, q2: payload.howToApply, q3: payload.stepTomorrow };
     saveResponse(token, day, answers, payload.otherReflections, payload.remarks);
     var rows = readAll_('Responses').filter(function (r) { return r.MenteeId === mentee.MenteeId && parseInt(r.Day, 10) === day; });
@@ -966,11 +1041,25 @@ function saveMenteeDay(token, payload) {
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
 
+function saveMentorRemark(token, payload) {
+  try {
+    var s = requireSession_(token, 'mentor');
+    payload = payload || {};
+    var mentee = readAll_('Mentees').filter(function (m) { return m.MenteeId === payload.menteeId; })[0];
+    if (!mentee || String(mentee.MentorEmail||'').toLowerCase() !== String(s.email||'').toLowerCase()) throw new Error('Not authorized.');
+    var day = parseInt(payload.day, 10);
+    var rows = readAll_('Responses').filter(function (r) { return r.MenteeId === payload.menteeId && parseInt(r.Day, 10) === day; });
+    if (!rows[0]) throw new Error('No reflection found for this day.');
+    updateRow_('Responses', 'ResponseId', rows[0].ResponseId, { Remarks: String(payload.remarks || '') });
+    return { ok: true };
+  } catch (e) { return { ok: false, error: feErr_(e) }; }
+}
+
 function shareMenteeBlackPage(token, payload) {
   try {
     requireSession_(token, 'mentee');
     payload = payload || {};
-    shareBlackPage(token, payload.thirdQuestion);
+    shareBlackPage(token, payload.thirdQuestion, payload.day);
     return { ok: true };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
@@ -991,7 +1080,7 @@ function listMentees(token) {
         return {
           menteeId: x.mentee.MenteeId, firstName: x.mentee.Name, email: x.mentee.Email,
           mentorEmail: x.mentee.MentorEmail, createdAt: iso_(x.mentee.CreatedAt), lastAccessAt: x.lastActivity || null,
-          daysDone: x.stats.daysDone, currentStreak: x.stats.current, longestStreak: x.stats.best, currentDay: 1
+          daysDone: x.stats.daysDone, currentStreak: x.stats.current, longestStreak: x.stats.best, currentDay: currentDayFromStart_(x.mentee)
         };
       })
     };
@@ -1015,7 +1104,12 @@ function getMenteeRecord(token, menteeId) {
       },
       responses: d.responses.map(feResponse_),
       comments: d.comments.map(function (c) { return { day: parseInt(c.Day, 10), comment: c.Text, createdAt: iso_(c.CreatedAt) }; }),
-      progress: { completed: completed, completedCount: Object.keys(completed).length, currentStreak: stats.current, longestStreak: stats.best }
+      progress: {
+        completed: completed, completedCount: Object.keys(completed).length,
+        currentDay: currentDayFromStart_(d.mentee),
+        currentStreak: stats.current, longestStreak: stats.best,
+        approvedBackdates: approvedBackdates_(d.mentee.MenteeId)
+      }
     };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
@@ -1033,6 +1127,22 @@ function reassignMentee(token, payload) {
     payload = payload || {};
     reassignMentee_(token, payload.menteeId, payload.mentorEmail);
     return { ok: true, mentorEmail: String(payload.mentorEmail || '').trim().toLowerCase() };
+  } catch (e) { return { ok: false, error: feErr_(e) }; }
+}
+
+function approveBackdate(token, payload) {
+  try {
+    payload = payload || {};
+    approveBackdate_(token, payload.menteeId, payload.day);
+    return { ok: true };
+  } catch (e) { return { ok: false, error: feErr_(e) }; }
+}
+
+function setStartDate(token, payload) {
+  try {
+    payload = payload || {};
+    var r = setStartDate_(token, payload.menteeId, payload.startDate);
+    return { ok: true, startDate: r.startDate };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
 
