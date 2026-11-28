@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>40 Days Purpose Driven Life Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+<style>
+:root{
+  --color-primary:#D97706; --color-on-primary:#000000;
+  --color-secondary:#F59E0B; --color-on-secondary:#0F172A;
+  --color-accent:#059669; --color-on-accent:#000000;
+  --color-background:#FFFBEB; --color-foreground:#0F172A;
+  --color-card:#FFFFFF; --color-card-foreground:#0F172A;
+  --color-muted:#FCF6F0; --color-muted-foreground:#475569;
+  --color-border:#FAEEE1; --color-destructive:#DC2626; --color-on-destructive:#FFFFFF;
+  --color-ring:#D97706;
+  --font-heading:"Varela Round",sans-serif; --font-body:"Nunito Sans",sans-serif;
+  --space-xs:4px; --space-sm:8px; --space-md:16px; --space-lg:24px;
+  --space-xl:32px; --space-2xl:48px; --space-3xl:64px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 6px rgba(0,0,0,.1);
+  --shadow-lg:0 10px 15px rgba(0,0,0,.1);
+  --shadow-xl:0 20px 25px rgba(0,0,0,.15);
+  --radius:16px; --radius-lg:24px;
+  --clay:6px 6px 16px rgba(180,160,120,.28), -6px -6px 16px rgba(255,255,255,.92);
+  --clay-sm:3px 3px 8px rgba(180,160,120,.25), -3px -3px 8px rgba(255,255,255,.9);
+  --ink:#0F172A; --black-page:#0B1220;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font-body); color:var(--color-foreground);
+  background:
+    radial-gradient(1200px 600px at 100% -10%, #FFF3D6 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #E7F6EF 0%, transparent 55%),
+    var(--color-background);
+  line-height:1.55; font-size:16px; -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+h1,h2,h3{font-family:var(--font-heading); font-weight:400; letter-spacing:.2px; margin:0}
+[hidden]{display:none !important}
+.wrap{max-width:1100px; margin:0 auto; padding:var(--space-lg) var(--space-md) var(--space-3xl)}
+.cursor,.chip,.btn,.daynav button{cursor:pointer}
+
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:var(--space-md); flex-wrap:wrap; margin-bottom:var(--space-xl)}
+.brand{display:flex; align-items:center; gap:var(--space-sm)}
+.brand .mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--color-secondary),var(--color-primary));box-shadow:var(--clay-sm);display:grid;place-items:center;color:#fff}
+.brand h1{font-size:1.2rem}
+.brand p{margin:0;font-size:.8rem;color:var(--color-muted-foreground)}
+.topbar-right{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap}
+.whoami{font-size:.82rem;color:var(--color-muted-foreground);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.progress-ring{position:relative;width:84px;height:84px;flex:0 0 auto}
+.progress-ring svg{transform:rotate(-90deg)}
+.progress-ring .num{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-heading);font-size:1.05rem}
+.progress-ring .num small{display:block;font-family:var(--font-body);font-size:.6rem;color:var(--color-muted-foreground);text-align:center}
+
+.hero{background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-xl);box-shadow:var(--clay);border:1px solid var(--color-border);margin-bottom:var(--space-xl)}
+.hero .greeting{font-family:var(--font-heading);font-size:1.6rem;margin-bottom:var(--space-sm)}
+.hero .lede{color:var(--color-muted-foreground);max-width:60ch;margin:0 0 var(--space-lg)}
+.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-md)}
+.qcard{background:var(--color-muted);border-radius:var(--radius);padding:var(--space-md);box-shadow:var(--clay-sm);border:1px solid var(--color-border);display:flex;gap:var(--space-sm)}
+.qcard .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff;box-shadow:var(--shadow-sm)}
+.qcard.q1 .ic{color:var(--color-primary)}
+.qcard.q2 .ic{color:var(--color-accent)}
+.qcard.q3 .ic{color:#7C3AED}
+.qcard h3{font-size:.95rem;margin-bottom:2px}
+.qcard p{margin:0;font-size:.82rem;color:var(--color-muted-foreground)}
+.note{margin-top:var(--space-md);font-size:.85rem;color:var(--color-muted-foreground);background:#FFF7E6;border:1px dashed #F3D9A4;padding:var(--space-sm) var(--space-md);border-radius:12px}
+.note strong{color:#B45309}
+
+.hero-actions{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin:-8px 0 var(--space-lg)}
+.hero-actions .btn{text-decoration:none}
+
+.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:var(--space-xl);align-items:start}
+.card{background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-lg);box-shadow:var(--clay);border:1px solid var(--color-border)}
+.card h2{font-size:1.15rem;margin-bottom:var(--space-md)}
+
+.field{margin-bottom:var(--space-lg)}
+.field label{display:flex;align-items:center;gap:var(--space-sm);font-weight:600;margin-bottom:var(--space-sm);font-size:.95rem}
+.field .hint{font-weight:400;color:var(--color-muted-foreground);font-size:.8rem}
+textarea,input[type=text],input[type=email],input[type=password]{
+  width:100%;font-family:var(--font-body);font-size:16px;color:var(--color-foreground);
+  background:var(--color-muted);border:1.5px solid var(--color-border);border-radius:14px;
+  padding:14px 16px;transition:border-color .2s ease, box-shadow .2s ease;
+}
+textarea{min-height:96px;line-height:1.5;resize:vertical}
+textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(217,119,6,.18);background:#fff}
+.field.q3field{background:linear-gradient(180deg,#F5F3FF,#FFFBEB);border:1px solid #E9E2FF;border-radius:var(--radius);padding:var(--space-md);box-shadow:var(--clay-sm)}
+.share-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);margin-top:var(--space-sm);flex-wrap:wrap}
+.share-row .tip{font-size:.78rem;color:#6D28D9}
+
+.btn{border:none;border-radius:12px;font-family:var(--font-body);font-weight:600;font-size:.95rem;padding:12px 22px;transition:transform .2s ease, opacity .2s ease, box-shadow .2s ease;display:inline-flex;align-items:center;gap:8px;min-height:44px;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--color-accent);color:var(--color-on-accent);box-shadow:var(--shadow-md)}
+.btn-primary:hover{opacity:.92;transform:translateY(-1px)}
+.btn-secondary{background:transparent;color:var(--color-foreground);border:2px solid var(--color-primary)}
+.btn-secondary:hover{background:rgba(217,119,6,.08)}
+.btn-ghost{background:var(--color-muted);color:var(--color-foreground);border:1px solid var(--color-border)}
+.btn-ghost:hover{background:#fff}
+.btn-sm{padding:8px 14px;font-size:.82rem;min-height:38px}
+.btn-danger-ghost{background:transparent;color:var(--color-destructive);border:1px solid rgba(220,38,38,.3)}
+.btn:disabled{opacity:.55;cursor:default}
+.actions{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin-top:var(--space-md)}
+.actions .spacer{flex:1 1 auto}
+
+.daynav{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.daynav button{
+  aspect-ratio:1;border-radius:12px;border:1.5px solid var(--color-border);background:var(--color-muted);
+  font-family:var(--font-heading);font-size:.85rem;color:var(--color-muted-foreground);
+  transition:transform .15s ease, box-shadow .15s ease, background .15s ease;min-width:44px;min-height:44px;
+}
+.daynav button:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+.daynav button.done{background:rgba(5,150,105,.14);border-color:var(--color-accent);color:#047857}
+.daynav button.active{background:var(--color-primary);border-color:var(--color-primary);color:#fff;box-shadow:var(--shadow-md)}
+.legend{display:flex;gap:var(--space-md);font-size:.75rem;color:var(--color-muted-foreground);margin-top:var(--space-md);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:4px;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-sm);margin:0 0 var(--space-lg)}
+.stat{background:var(--color-muted);border:1px solid var(--color-border);border-radius:14px;padding:var(--space-sm) 6px;text-align:center;box-shadow:var(--clay-sm)}
+.stat .n{display:block;font-family:var(--font-heading);font-size:1.4rem;color:var(--color-primary);line-height:1.1}
+.stat .l{display:block;font-size:.68rem;color:var(--color-muted-foreground);margin-top:2px}
+.lastsaved{font-size:.78rem;color:var(--color-muted-foreground);margin:-8px 0 var(--space-md);display:flex;align-items:center;gap:6px}
+.lastsaved .dotp{width:8px;height:8px;border-radius:50%;background:var(--color-accent);display:inline-block}
+
+.mentor-comments{margin:-8px 0 var(--space-lg);background:#F0FDF4;border:1px solid #BBF7D0;border-radius:var(--radius);padding:var(--space-md)}
+.mentor-comments h3{font-size:.95rem;color:#047857;margin-bottom:var(--space-sm);display:flex;align-items:center;gap:8px}
+.mentor-comments .mc{background:#fff;border:1px solid #DCFCE7;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.9rem}
+.mentor-comments .mc .meta{font-size:.72rem;color:var(--color-muted-foreground);margin-bottom:4px}
+
+.blackpage{margin-top:var(--space-xl);background:var(--black-page);color:#E5E7EB;border-radius:var(--radius-lg);padding:var(--space-xl);box-shadow:var(--shadow-xl);position:relative;overflow:hidden}
+.blackpage::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 200px at 80% 0%, rgba(124,58,237,.25), transparent 70%);pointer-events:none}
+.blackpage h2{color:#fff;display:flex;align-items:center;gap:10px;font-size:1.25rem;margin-bottom:4px}
+.blackpage .sub{color:#9CA3AF;font-size:.85rem;margin-bottom:var(--space-lg)}
+.bp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-md)}
+.bp-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);padding:var(--space-md);backdrop-filter:blur(6px)}
+.bp-card .meta{display:flex;justify-content:space-between;font-size:.72rem;color:#9CA3AF;margin-bottom:8px}
+.bp-card blockquote{margin:0;font-size:.95rem;color:#F3F4F6}
+.bp-card .who{color:#F59E0B;font-weight:600}
+.bp-empty{color:#9CA3AF;font-size:.9rem;border:1px dashed rgba(255,255,255,.15);border-radius:var(--radius);padding:var(--space-lg);text-align:center}
+
+.cta{margin-top:var(--space-xl);display:flex;gap:var(--space-lg);align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#FFF7E6,#F0FDF4);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-xl);box-shadow:var(--clay)}
+.cta-ic{flex:0 0 auto;width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--color-secondary),var(--color-primary));color:#fff;display:grid;place-items:center;box-shadow:var(--clay-sm)}
+.cta-body{flex:1 1 320px}
+.cta-body h2{font-size:1.25rem;margin-bottom:var(--space-sm)}
+.cta-body p{margin:0 0 var(--space-md);color:var(--color-muted-foreground);max-width:62ch}
+
+/* Auth */
+.auth-wrap{min-height:70vh;display:grid;place-items:center;padding:var(--space-lg) 0}
+.auth-card{width:100%;max-width:440px;background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-xl);box-shadow:var(--clay);border:1px solid var(--color-border)}
+.auth-card h2{font-size:1.4rem;margin-bottom:4px}
+.auth-card .sub{color:var(--color-muted-foreground);font-size:.85rem;margin-bottom:var(--space-lg)}
+.tabs{display:flex;gap:8px;margin-bottom:var(--space-lg);background:var(--color-muted);padding:6px;border-radius:14px}
+.tabs button{flex:1;border:none;background:transparent;border-radius:10px;padding:10px;font-family:var(--font-body);font-weight:600;color:var(--color-muted-foreground);min-height:44px}
+.tabs button.active{background:#fff;color:var(--color-foreground);box-shadow:var(--shadow-sm)}
+.auth-switch{text-align:center;font-size:.85rem;color:var(--color-muted-foreground);margin-top:var(--space-md)}
+.auth-switch a{color:var(--color-primary);font-weight:600;cursor:pointer;text-decoration:none}
+.form-err{color:var(--color-destructive);font-size:.85rem;margin:-8px 0 var(--space-md);min-height:1em}
+.auth-card .btn.full{width:100%;justify-content:center}
+
+/* Mentor */
+.mentor-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-lg)}
+.mentee-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--space-md)}
+.mentee-card{background:var(--color-card);border:1px solid var(--color-border);border-radius:var(--radius);padding:var(--space-md);box-shadow:var(--clay-sm);text-align:left;transition:transform .15s ease, box-shadow .15s ease}
+.mentee-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.mentee-card h3{font-size:1rem;margin-bottom:2px}
+.mentee-card .email{font-size:.78rem;color:var(--color-muted-foreground);margin-bottom:var(--space-sm)}
+.mentee-card .row{display:flex;gap:8px;flex-wrap:wrap;font-size:.75rem}
+.pill{background:var(--color-muted);border:1px solid var(--color-border);border-radius:999px;padding:2px 10px;color:var(--color-muted-foreground)}
+.pill.good{background:rgba(5,150,105,.12);border-color:#BBF7D0;color:#047857}
+.backlink{display:inline-flex;align-items:center;gap:6px;color:var(--color-primary);font-weight:600;cursor:pointer;margin-bottom:var(--space-md);text-decoration:none}
+.day-record{background:var(--color-card);border:1px solid var(--color-border);border-radius:var(--radius);padding:var(--space-lg);box-shadow:var(--clay-sm);margin-bottom:var(--space-md)}
+.day-record h3{font-size:1.05rem;margin-bottom:4px}
+.day-record .when{font-size:.75rem;color:var(--color-muted-foreground);margin-bottom:var(--space-md)}
+.day-record .ans{margin-bottom:var(--space-sm)}
+.day-record .ans .k{font-weight:600;font-size:.85rem}
+.day-record .ans .v{white-space:pre-wrap}
+.day-record .comments{margin-top:var(--space-md);border-top:1px dashed var(--color-border);padding-top:var(--space-md)}
+.day-record .comments .mc{background:var(--color-muted);border:1px solid var(--color-border);border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:.88rem}
+.add-comment{display:flex;gap:8px;margin-top:var(--space-sm);flex-wrap:wrap}
+.add-comment textarea{flex:1 1 200px;min-height:48px}
+
+.reassign{margin-top:var(--space-md);border-top:1px dashed var(--color-border);padding-top:var(--space-md)}
+.reassign label{font-weight:600;font-size:.85rem;display:block;margin-bottom:6px}
+.reassign-row{display:flex;gap:8px;flex-wrap:wrap}
+.reassign-row input{flex:1 1 200px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;z-index:50;font-size:.9rem}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+:focus-visible{outline:3px solid var(--color-ring);outline-offset:2px}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:60;padding:var(--space-md)}
+.modal{background:#fff;border-radius:var(--radius-lg);padding:var(--space-xl);max-width:440px;width:100%;box-shadow:var(--shadow-xl)}
+.modal h2{font-size:1.3rem;margin-bottom:var(--space-sm)}
+.modal p{color:var(--color-muted-foreground);margin:0 0 var(--space-lg)}
+
+.buildtag{position:fixed;right:10px;bottom:8px;font-size:.68rem;color:var(--color-muted-foreground);background:rgba(255,255,255,.7);padding:2px 8px;border-radius:999px;border:1px solid var(--color-border);z-index:40}
+
+@media (max-width:900px){ .layout{grid-template-columns:1fr} .qgrid{grid-template-columns:1fr} }
+@media (max-width:520px){ .daynav{grid-template-columns:repeat(5,1fr)} .hero,.card,.blackpage,.auth-card{padding:var(--space-md)} .progress-ring{width:68px;height:68px} }
+@media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ AUTH VIEW ============ -->
+  <section id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand" style="margin-bottom:var(--space-lg)">
+        <div class="mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+        </div>
+        <div><h1>40 Days Purpose Driven Life</h1><p>A daily reflection tracker</p></div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" id="tabMentee" class="active" role="tab">Mentee</button>
+        <button type="button" id="tabMentor" role="tab">Mentor</button>
+      </div>
+
+      <!-- Mentee auth -->
+      <div id="menteeAuth">
+        <!-- PIN login -->
+        <div id="menteePinLogin">
+          <h2>Welcome back</h2>
+          <p class="sub">Sign in with your email and PIN.</p>
+          <form id="pinLoginForm" autocomplete="off">
+            <div class="field"><label for="pinLoginEmail">Email</label><input type="email" id="pinLoginEmail" placeholder="you@example.com"></div>
+            <div class="field"><label for="pinLoginPin">PIN</label><input type="text" id="pinLoginPin" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+            <p class="form-err" id="pinLoginErr"></p>
+            <button type="submit" class="btn btn-primary full">Sign in</button>
+          </form>
+          <div class="auth-switch">No account yet? <a id="toSignup">Create your account</a></div>
+          <div class="auth-switch" style="margin-top:var(--space-sm)"><a id="toLinkLogin">Or request a login link by email</a></div>
+        </div>
+
+        <!-- Magic-link login (existing fallback) -->
+        <div id="menteeLinkLogin" hidden>
+          <h2>Login link</h2>
+          <p class="sub">Enter your email and we will send a one-time login link.</p>
+          <form id="loginForm" autocomplete="off">
+            <div class="field"><label for="loginEmail">Email</label><input type="email" id="loginEmail" placeholder="you@example.com"></div>
+            <p class="form-err" id="loginErr"></p>
+            <button type="submit" class="btn btn-primary full">Email me a login link</button>
+          </form>
+          <div class="auth-switch">Have a PIN? <a id="toPinLogin">Sign in with PIN</a></div>
+        </div>
+
+        <!-- Signup -->
+        <div id="menteeSignup" hidden>
+          <h2>Begin the journey</h2>
+          <p class="sub">Create your private record with a 4 to 6 digit PIN.</p>
+          <form id="signupForm" autocomplete="off">
+            <div class="field"><label for="suName">Your name</label><input type="text" id="suName" maxlength="40" placeholder="Firstname"></div>
+            <div class="field"><label for="suEmail">Email</label><input type="email" id="suEmail" placeholder="you@example.com"></div>
+            <div class="field"><label for="suPin">PIN (4-6 digits)</label><input type="text" id="suPin" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+            <div class="field"><label for="suPinConfirm">Confirm PIN</label><input type="text" id="suPinConfirm" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+            <p class="form-err" id="signupErr"></p>
+            <button type="submit" class="btn btn-primary full">Create account</button>
+          </form>
+          <div class="auth-switch">Already have a record? <a id="toLogin">Sign in with PIN</a></div>
+        </div>
+      </div>
+
+      <!-- Mentor auth -->
+      <div id="mentorAuth" hidden>
+        <h2>Mentor access</h2>
+        <p class="sub">Sign in with your mentor email and PIN.</p>
+        <form id="mentorPinForm" autocomplete="off">
+          <div class="field"><label for="mentorEmail">Mentor email</label><input type="email" id="mentorEmail" placeholder="mentor@example.com"></div>
+          <div class="field"><label for="mentorPin">PIN</label><input type="text" id="mentorPin" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+          <p class="form-err" id="mentorErr"></p>
+          <button type="submit" class="btn btn-primary full">Sign in</button>
+        </form>
+        <div class="auth-switch">No PIN set? <a id="toMentorLinkLogin">Request a login link by email</a></div>
+        <div id="mentorLinkLogin" hidden>
+          <h2>Mentor login link</h2>
+          <p class="sub">Enter your mentor email to receive a one-time login link.</p>
+          <form id="mentorLoginForm" autocomplete="off">
+            <div class="field"><label for="mentorLinkEmail">Mentor email</label><input type="email" id="mentorLinkEmail" placeholder="mentor@example.com"></div>
+            <p class="form-err" id="mentorLinkErr"></p>
+            <button type="submit" class="btn btn-primary full">Email me a login link</button>
+          </form>
+          <div class="auth-switch"><a id="toMentorPinLogin">Back to PIN sign in</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MENTEE VIEW ============ -->
+  <div id="menteeView" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+        </div>
+        <div><h1>40 Days Purpose Driven Life</h1><p>A daily reflection tracker</p></div>
+      </div>
+      <div class="topbar-right">
+        <span class="whoami" id="whoami"></span>
+        <div class="progress-ring" role="img" aria-label="Journey progress">
+          <svg width="84" height="84" viewBox="0 0 84 84">
+            <circle cx="42" cy="42" r="36" fill="none" stroke="#EFE7D6" stroke-width="8"/>
+            <circle id="ringFill" cx="42" cy="42" r="36" fill="none" stroke="url(#g)" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/>
+            <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#D97706"/></linearGradient></defs>
+          </svg>
+          <div class="num"><span id="ringText">0/40<small>days</small></span></div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="menteeSignOut">Sign out</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="greeting" id="greeting">Dear Friend,</div>
+      <p class="lede">It is another day on this 40-day journey. Ask yourself these questions. Reflecting on them allows the ideas you have read to sink in &mdash; assimilating how they speak to you.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-sm" id="ebookBtn" href="https://drive.google.com/uc?export=download&amp;id=1-pre0GELPsrp_YdGkNXZumKLqjW5RycS" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          Download the book (ebook)
+        </a>
+      </div>
+      <div class="qgrid">
+        <div class="qcard q1">
+          <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.4 4.8.7.7 1.1 1.3 1.3 2.2h4.6c.2-.9.6-1.5 1.3-2.2C17 12.6 18 11.2 18 9a6 6 0 0 0-6-6Z"/><path d="M9 18h6M10 21h4"/></svg></div>
+          <div><h3>What is God saying to me through this?</h3><p>Listen for the word that meets you today.</p></div>
+        </div>
+        <div class="qcard q2">
+          <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></div>
+          <div><h3>How can I apply this truth today?</h3><p>Turn insight into a lived practice.</p></div>
+        </div>
+        <div class="qcard q3">
+          <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div><h3>What step can I take tomorrow to align more with my purpose?</h3><p>One deliberate step forward.</p></div>
+        </div>
+      </div>
+      <div class="note"><strong>Double-check the third question</strong> and share it on the black page below. Ensure you do these &mdash; they are what make the reading sink in.</div>
+    </section>
+
+    <div class="layout">
+      <section class="card">
+        <h2 id="formTitle">Day 1 &mdash; Your reflection</h2>
+        <p class="lastsaved" id="lastSaved"><span class="dotp"></span><span id="lastSavedText">Not saved yet</span></p>
+        <form id="reflectionForm" autocomplete="off">
+          <div class="field">
+            <label for="whatIsGodSaying">What is God saying to me through this?</label>
+            <textarea id="whatIsGodSaying" placeholder="Draft your response here"></textarea>
+          </div>
+          <div class="field">
+            <label for="howToApply">How can I apply this truth today?</label>
+            <textarea id="howToApply" placeholder="Draft your response here"></textarea>
+          </div>
+          <div class="field q3field">
+            <label for="stepTomorrow">What step can I take tomorrow to align more with my purpose?</label>
+            <textarea id="stepTomorrow" placeholder="Draft your response here"></textarea>
+            <div class="share-row">
+              <span class="tip">Double-check this answer, then share it below.</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="shareBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+                Share to Black Page
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="otherReflections">Other reflections</label>
+            <textarea id="otherReflections" placeholder="Draft your response here"></textarea>
+          </div>
+          <div class="field">
+            <label for="remarks">Remarks</label>
+            <textarea id="remarks" placeholder="Draft your response here"></textarea>
+          </div>
+
+          <div class="mentor-comments" id="mentorComments" hidden>
+            <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg> Mentor notes for this day</h3>
+            <div id="mentorCommentsList"></div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn btn-ghost" id="prevDay" aria-label="Previous day">&larr; Prev</button>
+            <button type="button" class="btn btn-ghost" id="nextDay" aria-label="Next day">Next &rarr;</button>
+            <span class="spacer"></span>
+            <button type="submit" class="btn btn-primary" id="saveBtn">Save reflection</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="card">
+        <h2>Your journey</h2>
+        <div class="stats">
+          <div class="stat"><span class="n" id="statStreak">0</span><span class="l">Day streak</span></div>
+          <div class="stat"><span class="n" id="statBest">0</span><span class="l">Best streak</span></div>
+          <div class="stat"><span class="n" id="statDone">0</span><span class="l">Days done</span></div>
+        </div>
+        <div class="daynav" id="daynav" role="tablist" aria-label="Days"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--color-muted);border:1px solid var(--color-border)"></i> Upcoming</span>
+          <span><i class="dot" style="background:rgba(5,150,105,.3)"></i> Completed</span>
+          <span><i class="dot" style="background:var(--color-primary)"></i> Current</span>
+        </div>
+      </aside>
+    </div>
+
+    <section class="blackpage" id="blackPage">
+      <h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4V5Z"/></svg> The Black Page</h2>
+      <p class="sub">Shared &ldquo;step for tomorrow&rdquo; answers from everyone on the journey.</p>
+      <div class="bp-list" id="bpList"></div>
+    </section>
+
+    <section class="cta">
+      <div class="cta-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.9H22l-5.8 4.2 2.2 6.9L12 16.8 5.6 20l2.2-6.9L2 8.9h7.6L12 2Z"/></svg></div>
+      <div class="cta-body">
+        <h2>Keep going beyond the 40 days</h2>
+        <p>You have shown up for yourself. Consider signing up for <strong>Beyond Success</strong> and reserve your place in the next cohort &mdash; keep the momentum alive with a community walking the same path.</p>
+        <a class="btn btn-primary" href="https://olaarowolo.com/beyond-success" target="_blank" rel="noopener noreferrer">Sign up for the next cohort
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ MENTOR VIEW ============ -->
+  <div id="mentorView" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div>
+        <div><h1>Mentor Dashboard</h1><p>Review and comment on mentee records</p></div>
+      </div>
+      <div class="topbar-right">
+        <span class="whoami">Mentor</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="mentorSignOut">Sign out</button>
+      </div>
+    </header>
+
+    <div id="mentorList">
+      <div class="mentor-head">
+        <h2 style="font-size:1.2rem">Mentees</h2>
+        <div style="display:flex;gap:var(--space-sm)">
+          <button type="button" class="btn btn-secondary btn-sm" id="inviteToggle">Invite mentee</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="refreshMentees">Refresh</button>
+        </div>
+      </div>
+      <form id="inviteForm" autocomplete="off" hidden style="display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:flex-end;margin-bottom:var(--space-lg);padding:var(--space-md);background:var(--color-muted);border-radius:var(--radius-md)">
+        <div class="field" style="flex:1;min-width:140px;margin:0"><label for="invName">Mentee name</label><input type="text" id="invName" maxlength="40" placeholder="Firstname"></div>
+        <div class="field" style="flex:1;min-width:160px;margin:0"><label for="invEmail">Mentee email</label><input type="email" id="invEmail" placeholder="mentee@example.com"></div>
+        <button type="submit" class="btn btn-primary btn-sm">Send invite</button>
+        <p class="form-err" id="inviteErr" style="flex-basis:100%;margin:0"></p>
+      </form>
+      <div class="mentee-grid" id="menteeGrid"></div>
+    </div>
+
+    <div id="mentorDetail" hidden>
+      <a class="backlink" id="backToList">&larr; Back to all mentees</a>
+      <div class="card" style="margin-bottom:var(--space-lg)">
+        <h2 id="mdName"></h2>
+        <p class="sub" id="mdMeta" style="color:var(--color-muted-foreground);font-size:.85rem"></p>
+        <div class="stats" id="mdStats"></div>
+        <div class="reassign">
+          <label for="reassignEmail">Assigned mentor</label>
+          <div class="reassign-row">
+            <input type="email" id="reassignEmail" list="mentorOptions" placeholder="mentor@example.com">
+            <datalist id="mentorOptions"></datalist>
+            <button type="button" class="btn btn-secondary btn-sm" id="reassignBtn">Reassign</button>
+          </div>
+        </div>
+      </div>
+      <div id="mdRecords"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="buildtag" id="buildTag"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-overlay" id="haltModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="haltTitle">
+    <h2 id="haltTitle">Your streak was broken</h2>
+    <p id="haltMsg"></p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="restartBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Restart journey
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var TOTAL_DAYS = 40;
+  var hasServer = (typeof google !== "undefined" && google.script && google.script.run);
+
+  var LS = {
+    mentees: "pdp.mentees",
+    mentors: "pdp.mentors",
+    responses: "pdp.responses",
+    blackpage: "pdp.blackpage",
+    comments: "pdp.comments",
+    session: "pdp.session",
+    auth: "pdp.auth"
+  };
+
+  function readJSON(key, fallback){ try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback; } }
+  function writeJSON(key, val){ try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
+  function $(id){ return document.getElementById(id); }
+  function uuid(){ return (hasServer && Utilities) ? "" : (Date.now().toString(36) + Math.random().toString(36).slice(2)); }
+
+  var session = { token: null, role: null, firstName: "", email: "" };
+  var pendingInviteToken = null;
+
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+
+  function callServer(fn){
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function(resolve, reject){
+      if(!hasServer){ reject(new Error("no-server")); return; }
+      google.script.run.withSuccessHandler(function(res){
+        if(res && res.ok === false && res.error && /session required|session expired/i.test(res.error)){
+          try { toast(res.error); } catch(e){}
+          try { signOut(); } catch(e){}
+        }
+        resolve(res);
+      }).withFailureHandler(reject)[fn].apply(null, args);
+    });
+  }
+
+  // ---------- Local (preview) backend ----------
+  function localMentees(){ return readJSON(LS.mentees, {}); }
+  function localResponses(){ return readJSON(LS.responses, {}); }
+  function localComments(){ return readJSON(LS.comments, {}); }
+  function localMentors(){
+    var m = readJSON(LS.mentors, null);
+    if(!m){
+      var email = "olaarowolo.uk@gmail.com", salt = "default-salt";
+      m = {}; m[email] = { mentorId:"default", firstName:"Mentor", email:email, salt:salt, pinHash:hashPinLocal("1234", salt), createdAt:new Date().toISOString() };
+      writeJSON(LS.mentors, m);
+    }
+    return m;
+  }
+
+  function hashPinLocal(pin, salt){
+    var s = salt + "|" + pin, h = 0;
+    for (var i=0;i<s.length;i++){ h = ((h<<5)-h + s.charCodeAt(i)) | 0; }
+    return "h" + (h >>> 0).toString(16);
+  }
+  function localResolve(token){
+    var raw;
+    try { raw = JSON.parse(sessionStorage.getItem(LS.session) || "null"); } catch(e){ raw = null; }
+    if(!raw || raw.token !== token) return null;
+    return raw;
+  }
+  function localIssue(kind, id){
+    var token = "local-" + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    var raw = { token: token, kind: kind, id: id };
+    try { sessionStorage.setItem(LS.session, JSON.stringify(raw)); } catch(e){}
+    session.token = token; session.role = kind;
+    return token;
+  }
+
+  var api = {
+    createMentee: function(p){
+      if(hasServer) return callServer("createMentee", p);
+      var mentees = localMentees();
+      var email = String(p.email||"").trim().toLowerCase();
+      var pin = String(p.pin||"");
+      var invite = null;
+      if(p.inviteToken){
+        var iraw; try { iraw = localStorage.getItem("pdp.invite."+p.inviteToken); } catch(e){}
+        if(!iraw) return Promise.resolve({ok:false,error:"This invite link is invalid or has expired."});
+        try { invite = JSON.parse(iraw); } catch(e){ invite = null; }
+        if(!invite || invite.used || (invite.expiresAt && Date.now()>invite.expiresAt)) return Promise.resolve({ok:false,error:"This invite link is invalid or has expired."});
+        if(email && email !== invite.email) return Promise.resolve({ok:false,error:"This invite was issued for a different email."});
+        email = invite.email;
+        if(!String(p.firstName||"").trim()) p.firstName = invite.firstName;
+      }
+      if(!p.firstName) return Promise.resolve({ok:false,error:"Please enter your name."});
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ok:false,error:"Please enter a valid email."});
+      if(!/^\d{4,6}$/.test(pin)) return Promise.resolve({ok:false,error:"PIN must be 4 to 6 digits."});
+      if(mentees[email]) return Promise.resolve({ok:false,error:"An account with that email already exists."});
+      var id = "m-" + Date.now().toString(36) + Math.random().toString(36).slice(2);
+      var salt = "local-" + Date.now().toString(36);
+      mentees[email] = { menteeId:id, firstName:p.firstName, email:email, salt:salt, pinHash:hashPinLocal(pin, salt), createdAt:new Date().toISOString(), lastAccessAt:null, mentorEmail: invite ? invite.mentorEmail : "olaarowolo.uk@gmail.com", restartedAt:null };
+      writeJSON(LS.mentees, mentees);
+      if(invite){ invite.used = true; try { localStorage.setItem("pdp.invite."+p.inviteToken, JSON.stringify(invite)); } catch(e){} }
+      var token = localIssue("mentee", id);
+      return Promise.resolve({ok:true, menteeId:id, firstName:p.firstName, email:email, role:"mentee", token:token});
+    },
+    createInvite: function(p){
+      if(hasServer) return callServer("createInvite", { token: session.token, firstName: p.firstName, email: p.email });
+      p = p || {};
+      var email = String(p.email||"").trim().toLowerCase();
+      var firstName = String(p.firstName||"").trim();
+      if(!firstName) return Promise.resolve({ok:false,error:"Please enter the mentee's name."});
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ok:false,error:"Please enter a valid email."});
+      if(localMentees()[email]) return Promise.resolve({ok:false,error:"An account with that email already exists."});
+      var token = "local-" + Date.now().toString(36) + Math.random().toString(36).slice(2);
+      var data = { firstName:firstName, email:email, mentorEmail:(session.email||"olaarowolo.uk@gmail.com").toLowerCase(), used:false, expiresAt: Date.now()+7*24*60*60*1000 };
+      try { localStorage.setItem("pdp.invite."+token, JSON.stringify(data)); } catch(e){}
+      var url = location.origin + location.pathname + "?invite=" + token;
+      return Promise.resolve({ok:true, email:email, previewLink:url});
+    },
+    claimInvite: function(token){
+      if(hasServer) return callServer("claimInvite", token);
+      var raw; try { raw = localStorage.getItem("pdp.invite."+token); } catch(e){}
+      if(!raw) return Promise.resolve({ok:false,error:"This invite link is invalid or has expired."});
+      var data; try { data = JSON.parse(raw); } catch(e){ return Promise.resolve({ok:false,error:"This invite link is invalid or has expired."}); }
+      if(!data || data.used || (data.expiresAt && Date.now()>data.expiresAt)) return Promise.resolve({ok:false,error:"This invite link is invalid or has expired."});
+      return Promise.resolve({ok:true, firstName:data.firstName, email:data.email, mentorEmail:data.mentorEmail});
+    },
+    requestLogin: function(p){
+      if(hasServer) return callServer("requestLogin", p);
+      var role = (p.role === "mentor") ? "mentor" : "mentee";
+      var email = String(p.email||"").trim().toLowerCase();
+      var token = "local-" + Date.now().toString(36) + Math.random().toString(36).slice(2);
+      try { localStorage.setItem("pdp.login."+token, role+":"+email); } catch(e){}
+      return Promise.resolve({ok:true, previewLink: "?login="+token});
+    },
+    claimLogin: function(token){
+      if(hasServer) return callServer("claimLogin", token);
+      var raw; try { raw = localStorage.getItem("pdp.login."+token); } catch(e){}
+      if(!raw) return Promise.resolve({ok:false,error:"This login link is invalid or has expired."});
+      try { localStorage.removeItem("pdp.login."+token); } catch(e){}
+      var i = raw.indexOf(":");
+      var role = raw.slice(0,i), email = raw.slice(i+1);
+      if(role === "mentor"){
+        var m = localMentors()[email];
+        if(!m) return Promise.resolve({ok:false,error:"Account not found."});
+        return Promise.resolve({ok:true, role:"mentor", token:localIssue("mentor","mentor"), email:email, firstName:m.firstName});
+      }
+      var mentees = localMentees();
+      if(!mentees[email]) return Promise.resolve({ok:false,error:"Account not found."});
+      var mm = mentees[email];
+      return Promise.resolve({ok:true, role:"mentee", token:localIssue("mentee", mm.menteeId), email:email, firstName:mm.firstName});
+    },
+    verifyPin: function(p){
+      if(hasServer) return callServer("verifyPin", p);
+      var role = (p.role === "mentor") ? "mentor" : "mentee";
+      var email = String(p.email||"").trim().toLowerCase();
+      var pin = String(p.pin||"");
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ok:false,error:"Enter a valid email."});
+      if(!/^\d{4,6}$/.test(pin)) return Promise.resolve({ok:false,error:"Enter a valid PIN."});
+      if(role === "mentor"){
+        var m = localMentors()[email];
+        if(!m) return Promise.resolve({ok:false,error:"Account not found."});
+        if(!m.pinHash) return Promise.resolve({ok:false,error:"No PIN is set for this mentor account."});
+        if(hashPinLocal(pin, m.salt) !== m.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+        return Promise.resolve({ok:true, id: m.mentorId, firstName: m.firstName||"", email: email});
+      }
+      var mentees = localMentees(); var mm = null; var keys = Object.keys(mentees);
+      for(var k=0;k<keys.length;k++){ if(String(mentees[keys[k]].email).toLowerCase() === email){ mm = mentees[keys[k]]; break; } }
+      if(!mm) return Promise.resolve({ok:false,error:"Account not found."});
+      if(!mm.pinHash) return Promise.resolve({ok:false,error:"No PIN is set for this account. Request a login link instead."});
+      if(hashPinLocal(pin, mm.salt) !== mm.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+      return Promise.resolve({ok:true, id: mm.menteeId, firstName: mm.firstName||"", email: email});
+    },
+    loginWithPin: function(p){
+      if(hasServer) return callServer("loginWithPin", p);
+      var role = (p.role === "mentor") ? "mentor" : "mentee";
+      var email = String(p.email||"").trim().toLowerCase();
+      var pin = String(p.pin||"");
+      var check;
+      if(role === "mentor"){
+        var m = localMentors()[email];
+        if(!m) return Promise.resolve({ok:false,error:"Account not found."});
+        if(!m.pinHash) return Promise.resolve({ok:false,error:"No PIN is set for this mentor account."});
+        if(hashPinLocal(pin, m.salt) !== m.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+        check = { ok:true, id: m.mentorId, firstName: m.firstName||"", email: email };
+      } else {
+        var mentees = localMentees(); var mm = null; var keys = Object.keys(mentees);
+        for(var k=0;k<keys.length;k++){ if(String(mentees[keys[k]].email).toLowerCase() === email){ mm = mentees[keys[k]]; break; } }
+        if(!mm) return Promise.resolve({ok:false,error:"Account not found."});
+        if(!mm.pinHash) return Promise.resolve({ok:false,error:"No PIN is set for this account. Request a login link instead."});
+        if(hashPinLocal(pin, mm.salt) !== mm.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+        mm.lastAccessAt = new Date().toISOString(); mentees[mm.email] = mm; writeJSON(LS.mentees, mentees);
+        check = { ok:true, id: mm.menteeId, firstName: mm.firstName||"", email: email };
+      }
+      if(!check.ok) return Promise.resolve(check);
+      var token = localIssue(role, check.id);
+      return Promise.resolve({ok:true, role:role, token:token, firstName:check.firstName, email:email});
+    },
+    changePin: function(p){
+      if(hasServer) return callServer("changePin", p);
+      var token = String(p.token||"");
+      var role = (p.role === "mentor") ? "mentor" : "mentee";
+      var email = String(p.email||"").trim().toLowerCase();
+      var oldPin = String(p.oldPin||"");
+      var newPin = String(p.newPin||"");
+      if(!/^\d{4,6}$/.test(newPin)) return Promise.resolve({ok:false,error:"New PIN must be 4 to 6 digits."});
+      var raw;
+      try { raw = JSON.parse(sessionStorage.getItem(LS.session) || "null"); } catch(e){ raw = null; }
+      if(!raw || raw.token !== token || raw.role !== role) return Promise.resolve({ok:false,error:"Session required. Sign in again."});
+      var verified = false;
+      if(role === "mentor"){
+        var m = localMentors()[email];
+        if(!m || !m.pinHash || hashPinLocal(oldPin, m.salt) !== m.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+        verified = true;
+      } else {
+        var mentees = localMentees(); var mm = null; var keys = Object.keys(mentees);
+        for(var k=0;k<keys.length;k++){ if(String(mentees[keys[k]].email).toLowerCase() === email){ mm = mentees[keys[k]]; break; } }
+        if(!mm || !mm.pinHash || hashPinLocal(oldPin, mm.salt) !== mm.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+        verified = mm;
+      }
+      if(!verified) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+      var salt = "local-" + Date.now().toString(36);
+      if(role === "mentor"){
+        var mentors = localMentors(); mentors[email].salt = salt; mentors[email].pinHash = hashPinLocal(newPin, salt); writeJSON(LS.mentors, mentors);
+      } else {
+        verified.salt = salt; verified.pinHash = hashPinLocal(newPin, salt); mentees[verified.email] = verified; writeJSON(LS.mentees, mentees);
+      }
+      return Promise.resolve({ok:true});
+    },
+    buildInfo: function(){
+      if(hasServer) return callServer("buildInfo");
+      return Promise.resolve({ version: "local" });
+    },
+    listMentors: function(){
+      if(hasServer) return callServer("listMentors", session.token);
+      var out = Object.keys(localMentors()).map(function(e){ var m=localMentors()[e]; return { mentorId:m.menteeId||m.mentorId, firstName:m.firstName, email:m.email }; });
+      return Promise.resolve({ok:true, mentors:out});
+    },
+    reassignMentee: function(p){
+      if(hasServer) return callServer("reassignMentee", session.token, p);
+      var target = String(p.mentorEmail||"").trim().toLowerCase();
+      if(!localMentors()[target]) return Promise.resolve({ok:false,error:"Target mentor not found."});
+      var mentees = localMentees(); var m = findMenteeById(p.menteeId);
+      if(!m) return Promise.resolve({ok:false,error:"Mentee not found."});
+      m.mentorEmail = target; mentees[m.email] = m; writeJSON(LS.mentees, mentees);
+      return Promise.resolve({ok:true, mentorEmail:target});
+    },
+    signOut: function(){
+      if(hasServer && session.token) return callServer("signOut", session.token);
+      try { sessionStorage.removeItem(LS.session); } catch(e){}
+      session = { token:null, role:null, firstName:"", email:"" };
+      return Promise.resolve({ok:true});
+    },
+    restartJourney: function(){
+      if(hasServer) return callServer("restartJourney", session.token);
+      var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
+      var mentees = localMentees(); var m = findMenteeById(me.id);
+      if(m){ m.restartedAt = new Date().toISOString(); mentees[m.email] = m; writeJSON(LS.mentees, mentees); }
+      return Promise.resolve({ok:true});
+    },
+    getProgress: function(){
+      if(hasServer) return callServer("getMenteeProgress", session.token);
+      var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
+      var all = localResponses(); var rows = all[me.id] || {};
+      var completed = {}; Object.keys(rows).forEach(function(d){ completed[d]=true; });
+      var count = Object.keys(completed).length, current=1;
+      for(var i=1;i<=TOTAL_DAYS;i++){ if(!completed[i]){ current=i; break; } current=TOTAL_DAYS; }
+      var st = computeStreak(completed);
+      var arr = Object.keys(rows).map(function(d){ return rows[d]; });
+      var cal = localCalStats(arr);
+      var m = findMenteeById(me.id);
+      return Promise.resolve({ok:true, total:TOTAL_DAYS, completed:completed, completedCount:count, currentDay:current, currentStreak:st.current, longestStreak:st.longest, calendarStreak:cal.current, bestCalendarStreak:cal.longest, lastSubmitDate:cal.lastKey, submittedToday: cal.lastKey===cal.todayKey, streakBroken: cal.broken, firstName:m?m.firstName:"", email:m?m.email:""});
+    },
+    getDay: function(day){
+      if(hasServer) return callServer("getMenteeDay", session.token, day);
+      var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
+      var rows = localResponses()[me.id] || {};
+      var comments = (localComments()[me.id] || {})[day] || [];
+      return Promise.resolve({ok:true, day:day, response: rows[day] || null, comments: comments});
+    },
+    saveDay: function(payload){
+      if(hasServer) return callServer("saveMenteeDay", session.token, payload);
+      var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
+      var all = localResponses(); all[me.id] = all[me.id] || {};
+      var now = new Date().toISOString();
+      var existing = all[me.id][payload.day];
+      all[me.id][payload.day] = {
+        day: payload.day, firstName: (findMenteeById(me.id)||{}).firstName || "",
+        whatIsGodSaying: payload.whatIsGodSaying, howToApply: payload.howToApply,
+        stepTomorrow: payload.stepTomorrow, otherReflections: payload.otherReflections,
+        remarks: payload.remarks, submittedAt: existing?existing.submittedAt:now, updatedAt: now
+      };
+      writeJSON(LS.responses, all);
+      return Promise.resolve({ok:true, day:payload.day, submittedAt:now, updatedAt:now});
+    },
+    share: function(payload){
+      if(hasServer) return callServer("shareMenteeBlackPage", session.token, payload);
+      var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
+      var posts = readJSON(LS.blackpage, []);
+      var m = findMenteeById(me.id);
+      posts.push({ firstName: m?m.firstName:"A traveler", day: payload.day, thirdQuestion: payload.thirdQuestion, createdAt: new Date().toISOString() });
+      writeJSON(LS.blackpage, posts);
+      return Promise.resolve({ok:true});
+    },
+    getBlackPage: function(){
+      if(hasServer) return callServer("getBlackPage");
+      return Promise.resolve(readJSON(LS.blackpage, []));
+    },
+    listMentees: function(){
+      if(hasServer) return callServer("listMentees", session.token);
+      var mentees = localMentees(); var all = localResponses();
+      var meEmail = (session.email||"").toLowerCase();
+      var out = Object.keys(mentees).map(function(email){
+        var m = mentees[email];
+        if(String(m.mentorEmail||"olaarowolo.uk@gmail.com").toLowerCase() !== meEmail) return null;
+        var rows = all[m.menteeId] || {}; var completed={};
+        Object.keys(rows).forEach(function(d){ completed[d]=true; });
+        var st = computeStreak(completed);
+        return { menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:m.lastAccessAt, daysDone:Object.keys(completed).length, currentStreak:st.current, longestStreak:st.longest, currentDay:1 };
+      }).filter(Boolean);
+      return Promise.resolve({ok:true, mentees:out});
+    },
+    getMenteeRecord: function(menteeId){
+      if(hasServer) return callServer("getMenteeRecord", session.token, menteeId);
+      var m = findMenteeById(menteeId); if(!m) return Promise.resolve({ok:false,error:"Not found."});
+      if(String(m.mentorEmail||"olaarowolo.uk@gmail.com").toLowerCase() !== (session.email||"").toLowerCase()) return Promise.resolve({ok:false,error:"This mentee is not assigned to you."});
+      var rows = localResponses()[menteeId] || {}; var comments = localComments()[menteeId] || {};
+      var responses = Object.keys(rows).map(function(d){ return rows[d]; });
+      var flat = []; Object.keys(comments).forEach(function(d){ (comments[d]||[]).forEach(function(c){ flat.push({day:Number(d), comment:c.comment, createdAt:c.createdAt}); }); });
+      var completed = {}; responses.forEach(function(r){ completed[r.day]=true; });
+      var st = computeStreak(completed);
+      return Promise.resolve({ok:true, mentee:{ menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:m.lastAccessAt }, responses:responses, comments:flat, progress:{ completed:completed, completedCount:Object.keys(completed).length, currentStreak:st.current, longestStreak:st.longest }});
+    },
+    addComment: function(payload){
+      if(hasServer) return callServer("addComment", session.token, payload);
+      var me = localResolve(session.token); if(!me || me.kind!=="mentor") return Promise.resolve({ok:false,error:"Mentor session required."});
+      var all = localComments(); all[payload.menteeId] = all[payload.menteeId] || {};
+      all[payload.menteeId][payload.day] = all[payload.menteeId][payload.day] || [];
+      all[payload.menteeId][payload.day].push({ comment: payload.comment, createdAt: new Date().toISOString() });
+      writeJSON(LS.comments, all);
+      return Promise.resolve({ok:true});
+    }
+  };
+
+  function findMenteeById(id){
+    var mentees = localMentees();
+    var keys = Object.keys(mentees);
+    for (var i=0;i<keys.length;i++){ if(mentees[keys[i]].menteeId === id) return mentees[keys[i]]; }
+    return null;
+  }
+
+  function computeStreak(completed){
+    var nums = Object.keys(completed).map(Number).sort(function(a,b){ return a-b; });
+    if(!nums.length) return { current:0, longest:0 };
+    var longest=1, run=1;
+    for(var i=1;i<nums.length;i++){ if(nums[i]===nums[i-1]+1){ run++; } else { run=1; } if(run>longest) longest=run; }
+    var cur=1;
+    for(var j=nums.length-1;j>0;j--){ if(nums[j]===nums[j-1]+1){ cur++; } else { break; } }
+    return { current:cur, longest:longest };
+  }
+
+  function localKey(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  function keyMs(k){ var p=String(k).split("-"); return new Date(Number(p[0]),Number(p[1])-1,Number(p[2])).getTime(); }
+  function localCalStats(rows){
+    var set = {};
+    (rows||[]).forEach(function(r){ if(r && r.submittedAt){ var d=new Date(r.submittedAt); if(!isNaN(d.getTime())) set[localKey(d)] = true; } });
+    var keys = Object.keys(set).sort();
+    var longest=0, run=0, prev=null;
+    keys.forEach(function(k){ if(prev && (keyMs(k)-keyMs(prev))===86400000){ run++; } else { run=1; } if(run>longest) longest=run; prev=k; });
+    var now = new Date(); var todayKey = localKey(now); var current=0;
+    var cursor = set[todayKey] ? now : new Date(now.getTime()-86400000);
+    if(set[localKey(cursor)]){ current=1; var c=new Date(cursor.getTime()-86400000); while(set[localKey(c)]){ current++; c=new Date(c.getTime()-86400000); } }
+    var lastKey = keys.length ? keys[keys.length-1] : null;
+    var daysSinceLast = lastKey ? Math.round((keyMs(todayKey)-keyMs(lastKey))/86400000) : null;
+    return { current:current, longest:longest, lastKey:lastKey, todayKey:todayKey, broken: !!lastKey && daysSinceLast>=2 };
+  }
+
+  function formatDateTime(iso){
+    if(!iso) return null;
+    var d = new Date(iso); if(isNaN(d.getTime())) return null;
+    try { return d.toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" }); } catch(e){ return d.toLocaleString(); }
+  }
+
+  // ---------- View routing ----------
+  function show(view){
+    $("authView").hidden = view !== "auth";
+    $("menteeView").hidden = view !== "mentee";
+    $("mentorView").hidden = view !== "mentor";
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  // ---------- Auth ----------
+  function setAuthTab(which){
+    var mentee = which === "mentee";
+    $("tabMentee").classList.toggle("active", mentee);
+    $("tabMentor").classList.toggle("active", !mentee);
+    $("menteeAuth").hidden = !mentee;
+    $("mentorAuth").hidden = mentee;
+  }
+  function setMenteeMode(mode){
+    $("menteePinLogin").hidden = mode !== "login";
+    $("menteeLinkLogin").hidden = mode !== "links";
+    $("menteeSignup").hidden = mode !== "signup";
+  }
+
+  function doSignup(e){
+    e.preventDefault();
+    $("signupErr").textContent = "";
+    var pin = $("suPin").value, confirm = $("suPinConfirm").value;
+    if(pin !== confirm){ $("signupErr").textContent = "PINs do not match."; return; }
+    api.createMentee({ firstName:$("suName").value.trim(), email:$("suEmail").value.trim(), pin:pin, inviteToken: pendingInviteToken })
+      .then(function(res){
+        if(!res.ok){ $("signupErr").textContent = res.error || "Could not create account."; return; }
+        pendingInviteToken = null;
+        $("suEmail").readOnly = false;
+        enterMentee({ token: res.token, role: "mentee", firstName: res.firstName, email: res.email });
+      });
+  }
+
+  function doPinLogin(e){
+    e.preventDefault();
+    var isMentor = $("tabMentor").classList.contains("active");
+    var errId = isMentor ? "mentorErr" : "pinLoginErr";
+    $(errId).textContent = "";
+    $(errId).style.color = "var(--color-accent)";
+    api.loginWithPin({
+      role: isMentor ? "mentor" : "mentee",
+      email: $(isMentor ? "mentorEmail" : "pinLoginEmail").value.trim(),
+      pin: $(isMentor ? "mentorPin" : "pinLoginPin").value
+    }).then(function(res){
+      if(!res.ok){ $(errId).style.color = "var(--color-destructive)"; $(errId).textContent = res.error || "Could not sign in."; return; }
+      if(res.role === "mentor") enterMentor(res); else enterMentee(res);
+    });
+  }
+
+  function doLogin(e){
+    e.preventDefault();
+    $("loginErr").textContent = "";
+    $("loginErr").style.color = "var(--color-accent)";
+    api.requestLogin({ role:"mentee", email:$("loginEmail").value.trim() })
+      .then(function(res){
+        if(!res.ok){ $("loginErr").style.color = "var(--color-destructive)"; $("loginErr").textContent = res.error || "Could not send link."; return; }
+        $("loginErr").textContent = "Check your email for a one-time login link (expires in 15 minutes).";
+        toast(res.previewLink ? ("Preview: " + res.previewLink) : "Login link sent");
+      });
+  }
+
+  function doMentorLogin(e){
+    e.preventDefault();
+    $("mentorLinkErr").textContent = "";
+    $("mentorLinkErr").style.color = "var(--color-accent)";
+    api.requestLogin({ role:"mentor", email:$("mentorLinkEmail").value.trim() })
+      .then(function(res){
+        if(!res.ok){ $("mentorLinkErr").style.color = "var(--color-destructive)"; $("mentorLinkErr").textContent = res.error || "Could not send link."; return; }
+        $("mentorLinkErr").textContent = "Check your email for a one-time login link (expires in 15 minutes).";
+        toast(res.previewLink ? ("Preview: " + res.previewLink) : "Login link sent");
+      });
+  }
+
+  function enterMentee(res){
+    session.token = res.token; session.role = "mentee";
+    session.firstName = res.firstName || ""; session.email = res.email || "";
+    persistSession();
+    $("whoami").textContent = res.email || "";
+    show("mentee");
+    initMentee();
+  }
+
+  function enterMentor(res){
+    session.token = res.token;
+    session.role = "mentor";
+    session.email = (res.email || "").toLowerCase();
+    persistSession();
+    show("mentor");
+    loadMenteeList();
+  }
+
+  function persistSession(){
+    var data = { token: session.token, role: session.role, email: session.email || "", firstName: session.firstName || "" };
+    try { localStorage.setItem(LS.auth, JSON.stringify(data)); } catch(e){}
+    try {
+      var h = "#t=" + encodeURIComponent(data.token) +
+        "&r=" + encodeURIComponent(data.role) +
+        "&e=" + encodeURIComponent(data.email) +
+        "&n=" + encodeURIComponent(data.firstName);
+      history.replaceState(null, "", h);
+    } catch(e){}
+  }
+  function clearSession(){
+    try { localStorage.removeItem(LS.auth); } catch(e){}
+    try { sessionStorage.removeItem(LS.session); } catch(e){}
+    try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+  }
+  function readHashSession(){
+    var h = location.hash || "";
+    if(h.indexOf("#t=") !== 0) return null;
+    var params = {};
+    h.slice(1).split("&").forEach(function(kv){
+      var i = kv.indexOf("=");
+      if(i > 0) params[kv.slice(0,i)] = decodeURIComponent(kv.slice(i+1));
+    });
+    if(!params.t) return null;
+    return { token: params.t, role: params.r, email: params.e || "", firstName: params.n || "" };
+  }
+  function tryResume(){
+    var raw = readHashSession();
+    if(!raw){
+      try { raw = JSON.parse(localStorage.getItem(LS.auth) || "null"); } catch(e){ raw = null; }
+    }
+    if(!raw || !raw.token){ show("auth"); return; }
+    session.token = raw.token;
+    session.role = raw.role;
+    session.email = raw.email || "";
+    session.firstName = raw.firstName || "";
+    if(raw.role === "mentor"){ show("mentor"); loadMenteeList(); }
+    else { show("mentee"); initMentee(); }
+  }
+
+  function signOut(){
+    clearSession();
+    api.signOut().then(function(){ session = { token:null, role:null, firstName:"", email:"" }; show("auth"); setAuthTab("mentee"); setMenteeMode("login"); });
+  }
+
+  // ---------- Mentee tracker ----------
+  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false };
+
+  function renderRing(){
+    var done = Object.keys(mstate.completed).length;
+    var circumference = 226.2;
+    $("ringFill").style.strokeDashoffset = String(circumference * (1 - done/TOTAL_DAYS));
+    $("ringText").innerHTML = done + "/" + TOTAL_DAYS + "<small>days</small>";
+    renderStats(done);
+  }
+  function renderStats(done){
+    if(typeof done !== "number") done = Object.keys(mstate.completed).length;
+    var s = computeStreak(mstate.completed);
+    mstate.currentStreak = s.current; mstate.longestStreak = s.longest;
+    $("statStreak").textContent = s.current;
+    $("statBest").textContent = s.longest;
+    $("statDone").textContent = done;
+  }
+  function renderLastSaved(){
+    var txt = formatDateTime(mstate.lastSaved);
+    $("lastSavedText").textContent = txt ? ("Last saved " + txt) : "Not saved yet";
+  }
+  function updateGreeting(){
+    var name = (session.firstName || "").trim();
+    $("greeting").textContent = "Dear " + (name || "Friend") + ",";
+  }
+  function renderDaynav(){
+    var nav = $("daynav"); nav.innerHTML = "";
+    for(let d=1; d<=TOTAL_DAYS; d++){
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = d; b.setAttribute("role","tab");
+      if(mstate.completed[d]) b.classList.add("done");
+      if(d === mstate.day) b.classList.add("active");
+      b.setAttribute("aria-selected", d === mstate.day ? "true":"false");
+      b.addEventListener("click", function(){ loadDay(d); });
+      nav.appendChild(b);
+    }
+  }
+  function renderBlackPage(){
+    var list = $("bpList"); list.innerHTML = "";
+    if(!mstate.posts || !mstate.posts.length){
+      var e = document.createElement("div"); e.className = "bp-empty";
+      e.textContent = "No shared steps yet. Double-check your third answer and be the first to share.";
+      list.appendChild(e); return;
+    }
+    mstate.posts.forEach(function(p){
+      var c = document.createElement("div"); c.className = "bp-card";
+      var meta = document.createElement("div"); meta.className = "meta";
+      var who = document.createElement("span"); who.className = "who"; who.textContent = p.firstName || "A traveler";
+      var when = document.createElement("span"); when.textContent = "Day " + (p.day||"?");
+      meta.appendChild(who); meta.appendChild(when);
+      var q = document.createElement("blockquote"); q.textContent = p.thirdQuestion || "";
+      c.appendChild(meta); c.appendChild(q); list.appendChild(c);
+    });
+  }
+  function renderMentorComments(comments){
+    var box = $("mentorComments"), list = $("mentorCommentsList");
+    list.innerHTML = "";
+    if(!comments || !comments.length){ box.hidden = true; return; }
+    box.hidden = false;
+    comments.forEach(function(c){
+      var d = document.createElement("div"); d.className = "mc";
+      var meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = "Mentor \u00b7 " + (formatDateTime(c.createdAt) || "");
+      var body = document.createElement("div"); body.textContent = c.comment;
+      d.appendChild(meta); d.appendChild(body); list.appendChild(d);
+    });
+  }
+  function fillForm(data){
+    $("whatIsGodSaying").value = (data && data.whatIsGodSaying) || "";
+    $("howToApply").value = (data && data.howToApply) || "";
+    $("stepTomorrow").value = (data && data.stepTomorrow) || "";
+    $("otherReflections").value = (data && data.otherReflections) || "";
+    $("remarks").value = (data && data.remarks) || "";
+    $("formTitle").textContent = "Day " + mstate.day + " \u2014 Your reflection";
+    mstate.lastSaved = (data && (data.submittedAt || data.updatedAt)) || null;
+    renderLastSaved();
+    renderMentorComments(data && data.comments);
+  }
+  function collect(){
+    return {
+      day: mstate.day,
+      whatIsGodSaying: $("whatIsGodSaying").value,
+      howToApply: $("howToApply").value,
+      stepTomorrow: $("stepTomorrow").value,
+      otherReflections: $("otherReflections").value,
+      remarks: $("remarks").value
+    };
+  }
+  function loadDay(day){
+    mstate.day = Math.max(1, Math.min(TOTAL_DAYS, day));
+    renderDaynav();
+    api.getDay(mstate.day).then(function(res){
+      if(!res.ok){ toast(res.error || "Could not load day"); return; }
+      var data = res.response ? Object.assign({ comments: res.comments }, res.response) : { comments: res.comments };
+      fillForm(data);
+    });
+  }
+  function save(){
+    var payload = collect();
+    $("saveBtn").disabled = true;
+    api.saveDay(payload).then(function(res){
+      if(!res.ok){ toast(res.error || "Could not save"); return; }
+      mstate.completed[payload.day] = true;
+      mstate.lastSaved = res.updatedAt || new Date().toISOString();
+      renderRing(); renderDaynav(); renderLastSaved();
+      toast("Day " + payload.day + " saved");
+    }).catch(function(){ toast("Could not save. Please try again."); })
+      .then(function(){ $("saveBtn").disabled = false; });
+  }
+  function share(){
+    var text = $("stepTomorrow").value.trim();
+    if(!text){ toast("Write your third answer first"); $("stepTomorrow").focus(); return; }
+    $("shareBtn").disabled = true;
+    api.share({ day: mstate.day, thirdQuestion: text }).then(function(res){
+      if(!res.ok){ toast(res.error || "Could not share"); return; }
+      toast("Shared to the Black Page");
+      return api.getBlackPage();
+    }).then(function(posts){ mstate.posts = posts || []; renderBlackPage(); })
+      .catch(function(){ toast("Could not share. Please try again."); })
+      .then(function(){ $("shareBtn").disabled = false; });
+  }
+
+  function initMentee(){
+    updateGreeting();
+    renderDaynav(); renderRing();
+    Promise.all([ api.getProgress(), api.getBlackPage() ]).then(function(res){
+      var p = res[0], posts = res[1];
+      if(!p.ok){
+        if(/session/i.test(p.error || "")){ clearSession(); show("auth"); return; }
+        toast(p.error || "Could not load progress");
+        loadDay(1);
+        return;
+      }
+      mstate.completed = p.completed || {};
+      mstate.currentDay = p.currentDay || 1;
+      mstate.posts = posts || [];
+      if(p.firstName) session.firstName = p.firstName;
+      updateGreeting(); renderBlackPage();
+      if(p.streakBroken && !mstate.restarted){
+        var when = p.lastSubmitDate || "your last visit";
+        $("haltMsg").textContent = "Your last reflection was on " + when + ". You missed a day, so your "
+          + (p.calendarStreak || 0) + "-day streak was reset. Restart your journey, then complete today's reflection to begin a new streak.";
+        $("haltModal").hidden = false;
+      }
+      loadDay(p.currentDay || 1);
+    }).catch(function(){ loadDay(1); });
+  }
+
+  // ---------- Mentor dashboard ----------
+  var mentorState = { mentees: [], selectedId: null };
+
+  function loadMenteeList(){
+    $("mentorList").hidden = false; $("mentorDetail").hidden = true;
+    api.listMentees().then(function(res){
+      if(!res.ok){
+        if(/session/i.test(res.error || "")){ clearSession(); show("auth"); return; }
+        toast(res.error || "Could not load mentees"); return;
+      }
+      mentorState.mentees = res.mentees || [];
+      renderMenteeGrid();
+    });
+  }
+  function renderMenteeGrid(){
+    var grid = $("menteeGrid"); grid.innerHTML = "";
+    if(!mentorState.mentees.length){
+      var e = document.createElement("div"); e.className = "bp-empty";
+      e.style.background = "var(--color-muted)"; e.style.color = "var(--color-muted-foreground)";
+      e.style.borderColor = "var(--color-border)";
+      e.textContent = "No mentees yet. Use \u201cInvite mentee\u201d or share the signup link to begin.";
+      grid.appendChild(e); return;
+    }
+    mentorState.mentees.forEach(function(m){
+      var card = document.createElement("button");
+      card.type = "button"; card.className = "mentee-card";
+      var h = document.createElement("h3"); h.textContent = m.firstName || "Mentee";
+      var em = document.createElement("div"); em.className = "email"; em.textContent = m.email || "";
+      var row = document.createElement("div"); row.className = "row";
+      function pill(txt, good){ var s = document.createElement("span"); s.className = "pill" + (good?" good":""); s.textContent = txt; return s; }
+      row.appendChild(pill(m.daysDone + "/40 days", m.daysDone>0));
+      row.appendChild(pill("Streak " + (m.currentStreak||0), (m.currentStreak||0)>0));
+      row.appendChild(pill("Best " + (m.longestStreak||0), false));
+      card.appendChild(h); card.appendChild(em); card.appendChild(row);
+      card.addEventListener("click", function(){ openMentee(m.menteeId); });
+      grid.appendChild(card);
+    });
+  }
+  function openMentee(id){
+    mentorState.selectedId = id;
+    api.getMenteeRecord(id).then(function(res){
+      if(!res.ok){ toast(res.error || "Could not load record"); return; }
+      $("mentorList").hidden = true; $("mentorDetail").hidden = false;
+      renderMentorDetail(res);
+      window.scrollTo({ top:0, behavior:"smooth" });
+    });
+  }
+  function renderMentorDetail(res){
+    var m = res.mentee || {};
+    $("mdName").textContent = m.firstName || "Mentee";
+    $("mdMeta").textContent = [m.email, m.lastAccessAt ? ("Last active " + formatDateTime(m.lastAccessAt)) : "Never signed in"].filter(Boolean).join(" \u00b7 ");
+    var p = res.progress || {};
+    var stats = $("mdStats"); stats.innerHTML = "";
+    [["Days done", (p.completedCount||0)], ["Day streak", (p.currentStreak||0)], ["Best streak", (p.longestStreak||0)]].forEach(function(pair){
+      var d = document.createElement("div"); d.className = "stat";
+      var n = document.createElement("span"); n.className = "n"; n.textContent = pair[1];
+      var l = document.createElement("span"); l.className = "l"; l.textContent = pair[0];
+      d.appendChild(n); d.appendChild(l); stats.appendChild(d);
+    });
+
+    $("reassignEmail").value = m.mentorEmail || "";
+    api.listMentors().then(function(res){
+      if(!res.ok) return;
+      var dl = $("mentorOptions"); dl.innerHTML = "";
+      (res.mentors || []).forEach(function(mt){
+        var o = document.createElement("option");
+        o.value = mt.email;
+        o.textContent = mt.firstName ? (mt.firstName + " (" + mt.email + ")") : mt.email;
+        dl.appendChild(o);
+      });
+    });
+
+    var byDay = {}; (res.responses||[]).forEach(function(r){ byDay[r.day] = r; });
+    var commentsByDay = {}; (res.comments||[]).forEach(function(c){ (commentsByDay[c.day] = commentsByDay[c.day] || []).push(c); });
+
+    var wrap = $("mdRecords"); wrap.innerHTML = "";
+    var days = Object.keys(byDay).map(Number).sort(function(a,b){ return a-b; });
+    if(!days.length){
+      var e = document.createElement("div"); e.className = "bp-empty";
+      e.style.background = "var(--color-muted)"; e.style.color = "var(--color-muted-foreground)"; e.style.borderColor = "var(--color-border)";
+      e.textContent = "This mentee has not saved any reflections yet.";
+      wrap.appendChild(e); return;
+    }
+    days.forEach(function(day){
+      var r = byDay[day];
+      var card = document.createElement("div"); card.className = "day-record";
+      var h = document.createElement("h3"); h.textContent = "Day " + day;
+      var when = document.createElement("div"); when.className = "when";
+      when.textContent = "Submitted " + (formatDateTime(r.submittedAt) || "\u2014") + (r.updatedAt && r.updatedAt !== r.submittedAt ? (" \u00b7 edited " + formatDateTime(r.updatedAt)) : "");
+      card.appendChild(h); card.appendChild(when);
+
+      function ans(k, v){
+        if(!v) return;
+        var a = document.createElement("div"); a.className = "ans";
+        var kk = document.createElement("div"); kk.className = "k"; kk.textContent = k;
+        var vv = document.createElement("div"); vv.className = "v"; vv.textContent = v;
+        a.appendChild(kk); a.appendChild(vv); card.appendChild(a);
+      }
+      ans("What is God saying to me through this?", r.whatIsGodSaying);
+      ans("How can I apply this truth today?", r.howToApply);
+      ans("Step for tomorrow", r.stepTomorrow);
+      ans("Other reflections", r.otherReflections);
+      ans("Remarks", r.remarks);
+
+      var comments = document.createElement("div"); comments.className = "comments";
+      (commentsByDay[day]||[]).forEach(function(c){
+        var mc = document.createElement("div"); mc.className = "mc";
+        mc.textContent = "Mentor \u00b7 " + (formatDateTime(c.createdAt)||"") + "\n" + c.comment;
+        comments.appendChild(mc);
+      });
+      var add = document.createElement("div"); add.className = "add-comment";
+      var ta = document.createElement("textarea"); ta.placeholder = "Add a mentor comment for this day\u2026";
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn btn-primary btn-sm"; btn.textContent = "Add comment";
+      btn.addEventListener("click", function(){
+        var val = ta.value.trim(); if(!val){ toast("Write a comment first"); return; }
+        btn.disabled = true;
+        api.addComment({ menteeId: mentorState.selectedId, day: day, comment: val }).then(function(res2){
+          if(!res2.ok){ toast(res2.error || "Could not add comment"); btn.disabled=false; return; }
+          toast("Comment added"); openMentee(mentorState.selectedId);
+        });
+      });
+      add.appendChild(ta); add.appendChild(btn); comments.appendChild(add);
+      card.appendChild(comments);
+      wrap.appendChild(card);
+    });
+  }
+
+  // ---------- Wire up ----------
+  document.addEventListener("DOMContentLoaded", function(){
+    $("tabMentee").addEventListener("click", function(){ setAuthTab("mentee"); });
+    $("tabMentor").addEventListener("click", function(){ setAuthTab("mentor"); });
+    $("toSignup").addEventListener("click", function(){ setMenteeMode("signup"); });
+    $("toLogin").addEventListener("click", function(){ setMenteeMode("login"); });
+    $("toLinkLogin").addEventListener("click", function(){ setMenteeMode("links"); });
+    $("toPinLogin").addEventListener("click", function(){ setMenteeMode("login"); });
+    $("toMentorLinkLogin").addEventListener("click", function(){ $("mentorLinkLogin").hidden = false; });
+    $("toMentorPinLogin").addEventListener("click", function(){ $("mentorLinkLogin").hidden = true; });
+
+    setMenteeMode("login");
+
+    $("pinLoginForm").addEventListener("submit", doPinLogin);
+    $("mentorPinForm").addEventListener("submit", doPinLogin);
+    $("signupForm").addEventListener("submit", doSignup);
+    $("loginForm").addEventListener("submit", doLogin);
+    $("mentorLoginForm").addEventListener("submit", doMentorLogin);
+
+    $("menteeSignOut").addEventListener("click", signOut);
+    $("mentorSignOut").addEventListener("click", signOut);
+
+    $("reflectionForm").addEventListener("submit", function(e){ e.preventDefault(); save(); });
+    $("shareBtn").addEventListener("click", share);
+    $("prevDay").addEventListener("click", function(){ loadDay(mstate.day - 1); });
+    $("nextDay").addEventListener("click", function(){ loadDay(mstate.day + 1); });
+
+    $("refreshMentees").addEventListener("click", loadMenteeList);
+    $("backToList").addEventListener("click", loadMenteeList);
+
+    $("inviteToggle").addEventListener("click", function(){
+      var f = $("inviteForm"); f.hidden = !f.hidden;
+      if(!f.hidden){ $("inviteErr").textContent = ""; $("invName").focus(); }
+    });
+    $("inviteForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      $("inviteErr").textContent = "";
+      var btn = this.querySelector("button[type=submit]"); btn.disabled = true;
+      api.createInvite({ firstName:$("invName").value.trim(), email:$("invEmail").value.trim() }).then(function(res){
+        btn.disabled = false;
+        if(!res.ok){ $("inviteErr").textContent = res.error || "Could not send invite."; return; }
+        $("invName").value = ""; $("invEmail").value = "";
+        toast(res.previewLink ? ("Invite created: " + res.previewLink) : ("Invite sent to " + res.email));
+      });
+    });
+
+    $("reassignBtn").addEventListener("click", function(){
+      var email = $("reassignEmail").value.trim();
+      if(!email){ toast("Enter a mentor email"); return; }
+      api.reassignMentee({ menteeId: mentorState.selectedId, mentorEmail: email }).then(function(res){
+        if(!res.ok){ toast(res.error || "Could not reassign"); return; }
+        toast("Assigned to " + email);
+        loadMenteeList();
+      });
+    });
+
+    $("restartBtn").addEventListener("click", function(){
+      api.restartJourney().then(function(res){
+        if(!res.ok){ toast(res.error || "Could not restart"); return; }
+        mstate.restarted = true;
+        $("haltModal").hidden = true;
+        toast("Journey restarted \u2014 complete today to start a new streak");
+        loadDay(mstate.currentDay || 1);
+      });
+    });
+
+    var loginToken = (function(){
+      try { return new URLSearchParams(location.search).get("login"); } catch(e){ return ""; }
+    })();
+    var inviteToken = (function(){
+      try { return new URLSearchParams(location.search).get("invite"); } catch(e){ return ""; }
+    })();
+    if(inviteToken){
+      api.claimInvite(inviteToken).then(function(res){
+        try { history.replaceState(null, "", location.pathname); } catch(e){}
+        if(!res || !res.ok){ toast((res && res.error) || "Invite link invalid or expired"); show("auth"); setAuthTab("mentee"); setMenteeMode("signup"); return; }
+        pendingInviteToken = inviteToken;
+        setAuthTab("mentee"); setMenteeMode("signup");
+        $("suName").value = res.firstName || "";
+        $("suEmail").value = res.email || "";
+        $("suEmail").readOnly = true;
+        $("suPin").focus();
+        toast("You've been invited \u2014 set your PIN to begin");
+      }).catch(function(){ toast("Invite link invalid or expired"); show("auth"); });
+    } else if(loginToken){
+       api.claimLogin(loginToken).then(function(res){
+         try { history.replaceState(null, "", location.pathname); } catch(e){}
+         if(!res || !res.ok){ toast((res && res.error) || "Login link invalid or expired"); show("auth"); return; }
+         if(res.role === "mentor") enterMentor(res); else enterMentee(res);
+       }).catch(function(){ toast("Login link invalid or expired"); show("auth"); });
+    } else {
+      tryResume();
+    }
+
+    api.buildInfo().then(function(info){
+      if(info && info.version){
+        $("buildTag").textContent = "build " + info.version + (info.mentorCount!=null ? (" \u00b7 mentors " + info.mentorCount) : "");
+      }
+    }).catch(function(){});
+  });
+})();
+</script>
+</body>
+</html>

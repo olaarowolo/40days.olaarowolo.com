@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>40 Days Purpose Driven Life Tracker — Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-primary: #D97706;
+      --color-on-primary: #000000;
+      --color-secondary: #F59E0B;
+      --color-on-secondary: #0F172A;
+      --color-accent: #059669;
+      --color-on-accent: #000000;
+      --color-background: #FFFBEB;
+      --color-foreground: #0F172A;
+      --color-card: #FFFFFF;
+      --color-card-foreground: #0F172A;
+      --color-muted: #FCF6F0;
+      --color-muted-foreground: #475569;
+      --color-border: #FAEEE1;
+      --color-destructive: #DC2626;
+      --color-on-destructive: #FFFFFF;
+      --color-ring: #D97706;
+      --font-heading: "Varela Round", sans-serif;
+      --font-body: "Nunito Sans", sans-serif;
+
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --space-xl: 32px;
+      --space-2xl: 48px;
+      --space-3xl: 64px;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+      --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+      --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.15);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+
+      --clay: 6px 6px 16px rgba(180, 160, 120, 0.28), -6px -6px 16px rgba(255, 255, 255, 0.92);
+      --clay-sm: 3px 3px 8px rgba(180, 160, 120, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.9);
+
+      --ink: #0F172A;
+      --black-page: #0B1220;
+
+      --transition-fast: 150ms ease;
+      --transition-normal: 200ms ease;
+      --transition-slow: 300ms ease;
+    }
+
+    * { box-sizing: border-box; }
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(1200px 600px at 100% -10%, #FFF3D6 0%, transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, #E7F6EF 0%, transparent 55%),
+        var(--color-background);
+      color: var(--color-foreground);
+      font-family: var(--font-body);
+      line-height: 1.55;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-heading);
+      font-weight: 400;
+      line-height: 1.3;
+      letter-spacing: 0.2px;
+      color: var(--color-foreground);
+      margin: 0 0 var(--space-md);
+    }
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.25rem; }
+    h3 { font-size: 1.1rem; }
+    h4 { font-size: 1rem; }
+    p { margin: 0 0 var(--space-md); }
+    a { color: var(--color-primary); text-decoration: none; transition: color var(--transition-fast); }
+    a:hover { color: var(--color-secondary); }
+    a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; border-radius: 2px; }
+
+    .preview-bar {
+      background: var(--color-muted);
+      border-bottom: 1px solid var(--color-border);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--color-muted-foreground);
+      text-align: center;
+    }
+    .preview-bar a { color: var(--color-primary); font-weight: 600; }
+
+    .app-header {
+      background: var(--color-card);
+      border-bottom: 1px solid var(--color-border);
+      padding: var(--space-sm) var(--space-md);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    .app-header .container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .app-title { font-size: 1.1rem; margin: 0; }
+    .brand { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+    .brand .mark {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
+      box-shadow: var(--clay-sm);
+      display: grid; place-items: center; color: #fff; flex: 0 0 auto;
+    }
+    .brand .app-title { line-height: 1.1; }
+    .brand .tagline { margin: 0; font-size: 0.75rem; color: var(--color-muted-foreground); }
+    .header-actions {
+      display: none;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .header-actions.is-open { display: flex; }
+    .header-actions a[aria-current="page"] {
+      background: var(--color-primary);
+      color: #fff;
+      border-color: var(--color-primary);
+    }
+    .header-actions a[aria-current="page"]:hover { background: var(--color-primary); color: #fff; }
+
+    .nav-toggle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px; min-width: 44px; margin-left: auto;
+      border-radius: 12px; border: 1px solid var(--color-border);
+      background: var(--color-muted); color: var(--color-foreground);
+      cursor: pointer; box-shadow: var(--clay-sm);
+      transition: background var(--transition-fast);
+    }
+    .nav-toggle:hover { background: #fff; }
+    .nav-toggle:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }
+    .nav-toggle .bars { display: block; width: 20px; height: 2px; background: currentColor; border-radius: 2px; position: relative; transition: transform var(--transition-fast); }
+    .nav-toggle .bars::before,
+    .nav-toggle .bars::after { content: ""; position: absolute; left: 0; width: 20px; height: 2px; background: currentColor; border-radius: 2px; transition: transform var(--transition-fast), top var(--transition-fast); }
+    .nav-toggle .bars::before { top: -6px; }
+    .nav-toggle .bars::after { top: 6px; }
+    .nav-toggle[aria-expanded="true"] .bars { background: transparent; }
+    .nav-toggle[aria-expanded="true"] .bars::before { top: 0; transform: rotate(45deg); }
+    .nav-toggle[aria-expanded="true"] .bars::after { top: 0; transform: rotate(-45deg); }
+
+    .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--space-md); }
+    .grid { display: grid; grid-template-columns: 1fr; gap: var(--space-md); }
+    .cols-3 { grid-template-columns: 1fr; }
+    .layout-split { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: start; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+
+    .card {
+      background: var(--color-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      box-shadow: var(--clay);
+      transition: box-shadow var(--transition-normal), transform var(--transition-normal);
+    }
+    .card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+      padding: 12px 18px; min-height: 44px; border-radius: var(--radius-md);
+      font-family: var(--font-body); font-size: 0.9375rem; font-weight: 600; line-height: 1;
+      border: none; cursor: pointer; text-decoration: none; white-space: normal;
+      transition: transform var(--transition-normal), opacity var(--transition-normal), box-shadow var(--transition-normal), background var(--transition-normal);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }
+    .btn-sm { padding: 8px 12px; font-size: 0.8125rem; min-height: 40px; }
+    .btn-primary { background: var(--color-accent); color: var(--color-on-accent); box-shadow: var(--shadow-md); }
+    .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-secondary { background: transparent; color: var(--color-foreground); border: 2px solid var(--color-primary); }
+    .btn-secondary:hover { background: rgba(217, 119, 6, 0.08); }
+    .btn-ghost { background: var(--color-muted); color: var(--color-foreground); border: 1px solid var(--color-border); }
+    .btn-ghost:hover { background: #fff; }
+    .btn-danger-ghost { background: transparent; color: var(--color-destructive); border: 1px solid rgba(220, 38, 38, 0.3); }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+
+    .field { margin-bottom: var(--space-md); }
+    .field label { display: block; font-size: 0.9rem; font-weight: 600; color: var(--color-foreground); margin-bottom: var(--space-sm); }
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%; padding: 12px 14px; border: 1.5px solid var(--color-border);
+      border-radius: 14px; font-family: var(--font-body); font-size: 1rem;
+      color: var(--color-foreground); background: var(--color-muted);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+    }
+    .field textarea { min-height: 88px; line-height: 1.5; resize: vertical; }
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18); background: #fff; }
+    .field input::placeholder,
+    .field textarea::placeholder { color: var(--color-muted-foreground); }
+    .field .muted { font-weight: 400; color: var(--color-muted-foreground); }
+    .muted { color: var(--color-muted-foreground); font-size: 0.875rem; }
+
+    .pill {
+      display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px;
+      font-size: 0.75rem; font-weight: 600; line-height: 1; white-space: nowrap;
+      background: var(--color-muted); border: 1px solid var(--color-border); color: var(--color-muted-foreground);
+    }
+    .pill-success { background: rgba(5, 150, 105, 0.12); border-color: #BBF7D0; color: #047857; }
+    .pill-amber { background: rgba(217, 119, 6, 0.12); border-color: #FDE3B0; color: var(--color-primary); }
+    .pill-muted { background: var(--color-muted); color: var(--color-muted-foreground); }
+
+    .list { list-style: none; padding: 0; margin: 0; }
+    .list li {
+      padding: var(--space-md) 0; border-bottom: 1px solid var(--color-border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm);
+    }
+    .list li:last-child { border-bottom: none; }
+
+    .stat { text-align: center; }
+    .stat .num { font-family: var(--font-heading); font-size: 2rem; font-weight: 400; color: var(--color-primary); line-height: 1.1; }
+    .stat .lbl { font-size: 0.8125rem; color: var(--color-muted-foreground); margin-top: var(--space-xs); }
+
+    .ring-wrap { display: flex; align-items: center; gap: var(--space-md); justify-content: center; }
+    .ring {
+      width: 76px; height: 76px; border-radius: 50%;
+      background: conic-gradient(var(--color-primary) calc(var(--pct) * 1%), #EFE7D6 0);
+      display: flex; align-items: center; justify-content: center; position: relative;
+      box-shadow: var(--clay-sm); flex: 0 0 auto;
+    }
+    .ring::before { content: ''; position: absolute; width: 58px; height: 58px; border-radius: 50%; background: var(--color-card); }
+    .ring[data-label]::after {
+      content: attr(data-label); position: relative; font-family: var(--font-heading);
+      font-size: 1rem; color: var(--color-primary);
+    }
+
+    .day-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-sm); }
+    .day-cell {
+      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+      border-radius: var(--radius-md); font-family: var(--font-heading); font-size: 0.875rem;
+      background: var(--color-muted); color: var(--color-muted-foreground);
+      border: 1.5px solid var(--color-border); box-shadow: var(--clay-sm);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+      cursor: pointer;
+    }
+    .day-cell:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .day-cell.done { background: rgba(5, 150, 105, 0.14); border-color: var(--color-accent); color: #047857; }
+    .day-cell.current { background: var(--color-primary); color: #fff; border-color: var(--color-primary); box-shadow: var(--shadow-md); }
+
+    .record-day { padding: var(--space-md) 0; border-bottom: 1px solid var(--color-border); }
+    .record-day:last-child { border-bottom: none; }
+    .record-day h3 { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+    .record-day p { margin: var(--space-xs) 0; }
+    .record-day .muted { font-size: 0.8125rem; }
+
+    .comment {
+      background: var(--color-muted); border: 1px solid var(--color-border);
+      border-left: 3px solid var(--color-primary); border-radius: var(--radius-md);
+      padding: var(--space-sm) var(--space-md); margin: var(--space-md) 0; font-size: 0.9375rem;
+    }
+    .comment-form .field { margin-bottom: var(--space-sm); }
+    .comment-form textarea { min-height: 60px; resize: vertical; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px);
+      display: flex; align-items: flex-end; justify-content: center; padding: 0; z-index: 1000;
+      opacity: 0; visibility: hidden; transition: opacity var(--transition-normal), visibility var(--transition-normal);
+    }
+    .modal-backdrop:not([hidden]) { opacity: 1; visibility: visible; }
+    .modal {
+      background: var(--color-card); border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      padding: var(--space-lg) var(--space-md) var(--space-xl); box-shadow: var(--shadow-xl);
+      max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto;
+      transform: translateY(24px); transition: transform var(--transition-normal);
+    }
+    .modal-backdrop:not([hidden]) .modal { transform: translateY(0); }
+    .modal h2 { margin-bottom: var(--space-md); }
+    .modal .field { margin-bottom: var(--space-md); }
+
+    .toast {
+      position: fixed; bottom: var(--space-lg); left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--ink); color: #fff; padding: var(--space-md) var(--space-lg);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-lg); font-weight: 500;
+      z-index: 1100; opacity: 0; visibility: hidden; max-width: calc(100% - 32px);
+      transition: transform var(--transition-normal), opacity var(--transition-normal), visibility var(--transition-normal);
+    }
+    .toast:not([hidden]) { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
+
+    .tabs { display: flex; gap: var(--space-sm); background: var(--color-muted); border-radius: 14px; padding: 6px; margin-bottom: var(--space-md); }
+    .tab {
+      flex: 1 1 auto; padding: 10px; font-family: var(--font-body); font-weight: 600;
+      font-size: 0.9375rem; color: var(--color-muted-foreground); background: transparent;
+      border: none; border-radius: 10px; cursor: pointer; min-height: 44px;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .tab:hover { color: var(--color-foreground); }
+    .tab[aria-selected="true"] { background: #fff; color: var(--color-foreground); box-shadow: var(--shadow-sm); }
+    .tab:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }
+
+    .hr { border: none; border-top: 1px solid var(--color-border); margin: var(--space-lg) 0; }
+    .error { color: var(--color-destructive); font-size: 0.8125rem; margin-top: var(--space-xs); }
+
+    .app-footer {
+      margin-top: var(--space-2xl); background: var(--color-card);
+      border-top: 1px solid var(--color-border); box-shadow: var(--shadow-sm);
+    }
+    .footer-inner { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); }
+    .footer-brand { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+    .footer-brand .mark {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
+      box-shadow: var(--clay-sm); display: grid; place-items: center; color: #fff; flex: 0 0 auto;
+    }
+    .footer-title { font-family: var(--font-heading); font-size: 1rem; line-height: 1.1; }
+    .footer-brand .tagline { margin: 0; font-size: 0.75rem; color: var(--color-muted-foreground); }
+    .footer-links { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); }
+    .footer-links a { font-size: 0.875rem; font-weight: 600; }
+    .footer-base { font-size: 0.75rem; color: var(--color-muted-foreground); padding: var(--space-md); border-top: 1px solid var(--color-border); text-align: center; }
+
+    .view { animation: fade 200ms ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- Home hero + features ---------- */
+    .hero { padding: var(--space-xl); }
+    .hero .greeting { font-family: var(--font-heading); font-size: 1.5rem; margin-bottom: var(--space-sm); }
+    .hero .lede { color: var(--color-muted-foreground); max-width: 60ch; margin: 0 0 var(--space-lg); }
+    .feature-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-md); margin-top: var(--space-lg); }
+    .feature .ic {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      background: var(--color-muted); box-shadow: var(--clay-sm); color: var(--color-primary);
+      margin-bottom: var(--space-sm);
+    }
+    .feature h3 { margin-bottom: 2px; }
+    .feature p { margin: 0; font-size: 0.85rem; color: var(--color-muted-foreground); }
+
+    :focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+      }
+    }
+    @media (min-width: 480px) { .day-grid { grid-template-columns: repeat(8, 1fr); } }
+    @media (min-width: 640px) {
+      .container { padding: var(--space-lg) var(--space-md); }
+      .card { padding: var(--space-lg); }
+      .btn { padding: 12px 22px; }
+      .btn-sm { padding: 8px 14px; min-height: 38px; }
+      .header-actions { display: flex; width: auto; margin-top: 0; }
+      .nav-toggle { display: none; }
+      .app-header { padding: var(--space-md) var(--space-lg); }
+      .app-title { font-size: 1.25rem; }
+      .brand .mark { width: 44px; height: 44px; border-radius: 14px; }
+      .field { margin-bottom: var(--space-lg); }
+      .field label { font-size: 0.95rem; }
+      h1 { font-size: 1.75rem; }
+      h2 { font-size: 1.35rem; }
+      .stat .num { font-size: 2.25rem; }
+      .ring { width: 88px; height: 88px; }
+      .ring::before { width: 66px; height: 66px; }
+      .ring[data-label]::after { font-size: 1.15rem; }
+      .footer-inner { flex-direction: row; justify-content: space-between; align-items: center; }
+      .footer-brand .mark { width: 44px; height: 44px; border-radius: 14px; }
+      .feature-grid { grid-template-columns: repeat(3, 1fr); }
+      .hero .greeting { font-size: 1.6rem; }
+    }
+    @media (min-width: 768px) {
+      .day-grid { grid-template-columns: repeat(10, 1fr); }
+      .container { padding: var(--space-lg) var(--space-md) var(--space-3xl); }
+      .modal-backdrop { align-items: center; padding: var(--space-md); }
+      .modal { border-radius: var(--radius-xl); padding: var(--space-xl); transform: scale(0.95); }
+      .modal-backdrop:not([hidden]) .modal { transform: scale(1); }
+    }
+    @media (min-width: 1024px) {
+      .layout-split { grid-template-columns: 1fr var(--split-col, 320px); gap: var(--space-xl); }
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-bar">Single-file demo — all screens in one page. Static UI, no backend. <a href="#home" data-view="home">Start</a></div>
+
+  <header class="app-header">
+    <div class="container">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+        </div>
+        <div>
+          <h1 class="app-title">40 Days Purpose Driven Life</h1>
+          <p class="tagline">A daily reflection tracker</p>
+        </div>
+      </div>
+      <button type="button" class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="headerActions">
+        <span class="bars" aria-hidden="true"></span>
+      </button>
+      <div class="header-actions" id="headerActions">
+        <a class="btn btn-ghost btn-sm" data-view="home" href="#home">Home</a>
+        <a class="btn btn-ghost btn-sm" data-view="mentee" href="#mentee">Tracker</a>
+        <a class="btn btn-ghost btn-sm" data-view="mentor" href="#mentor">Mentor</a>
+        <a class="btn btn-ghost btn-sm" data-view="messages" href="#messages">Messages</a>
+        <a class="btn btn-primary btn-sm" id="ebookBtn" href="https://drive.google.com/uc?export=download&id=1-pre0GELPsrp_YdGkNXZumKLqjW5RycS" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          Ebook
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ============ HOME ============ -->
+    <section class="view" id="view-home">
+      <div class="hero card">
+        <div class="greeting">Welcome to the 40-day journey</div>
+        <p class="lede">A daily purpose-driven devotional tracker. Reflect on each reading, build your streak, and share your &ldquo;step for tomorrow&rdquo; with the community on the Black Page.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" data-view="mentee" href="#mentee">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            Open my tracker
+          </a>
+          <a class="btn btn-secondary" data-view="mentor" href="#mentor">Mentor dashboard</a>
+          <a class="btn btn-ghost" data-view="auth" href="#auth">Sign in</a>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <section class="card feature">
+          <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.9H22l-5.8 4.2 2.2 6.9L12 16.8 5.6 20l2.2-6.9L2 8.9h7.6L12 2Z"/></svg></div>
+          <h3>Daily tracker</h3>
+          <p>40-day grid, streaks, and a progress ring that grows with you.</p>
+        </section>
+        <section class="card feature">
+          <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></div>
+          <h3>Mentor review</h3>
+          <p>Mentors comment per day, reassign, and invite new mentees.</p>
+        </section>
+        <section class="card feature">
+          <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4V5Z"/></svg></div>
+          <h3>Black Page</h3>
+          <p>Share your step for tomorrow and read the community feed.</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ AUTH ============ -->
+    <section class="view" id="view-auth" hidden>
+      <div style="max-width:460px;margin:0 auto;">
+        <div class="card">
+          <div class="tabs" role="tablist" aria-label="Account type">
+            <button class="tab" role="tab" aria-selected="true" id="tab-mentee" aria-controls="pane-mentee">Mentee</button>
+            <button class="tab" role="tab" aria-selected="false" id="tab-mentor" aria-controls="pane-mentor">Mentor</button>
+          </div>
+
+          <section id="pane-mentee" role="tabpanel" aria-labelledby="tab-mentee">
+            <h2>Sign in</h2>
+            <form id="signin-form" novalidate>
+              <div class="field"><label for="si-email">Email</label><input id="si-email" type="email" autocomplete="email" value="grace@example.com" /></div>
+              <div class="field"><label for="si-pin">PIN</label><input id="si-pin" type="password" inputmode="numeric" maxlength="6" value="grace123" /><p class="error" id="si-err" hidden>Invalid credentials.</p></div>
+              <button class="btn btn-primary" type="submit" style="width:100%;">Sign in</button>
+            </form>
+            <p class="muted" style="margin-top:16px;">New here? <a href="#" id="link-signup">Create an account</a> &middot; <a href="#" id="link-magic">Email me a login link</a></p>
+            <hr class="hr" />
+            <div id="signup-block" hidden>
+              <h2>Create account</h2>
+              <form id="signup-form" novalidate>
+                <div class="field"><label for="su-name">Name</label><input id="su-name" value="Grace Kim" /></div>
+                <div class="field"><label for="su-email">Email</label><input id="su-email" type="email" value="grace@example.com" /></div>
+                <div class="field"><label for="su-pin">4&ndash;6 digit PIN</label><input id="su-pin" inputmode="numeric" maxlength="6" value="grace123" /></div>
+                <button class="btn btn-primary" type="submit" style="width:100%;">Create account</button>
+              </form>
+            </div>
+            <div id="magic-block" hidden>
+              <h2>Email login link</h2>
+              <p class="muted">We will email a one-time link valid for 15 minutes.</p>
+              <div class="field"><label for="mg-email">Email</label><input id="mg-email" type="email" value="grace@example.com" /></div>
+              <button class="btn btn-secondary" id="mg-send" style="width:100%;">Send login link</button>
+            </div>
+          </section>
+
+          <section id="pane-mentor" role="tabpanel" aria-labelledby="tab-mentor" hidden>
+            <h2>Mentor sign in</h2>
+            <form id="mentor-form" novalidate>
+              <div class="field"><label for="mn-email">Email</label><input id="mn-email" type="email" value="mentor@example.com" /></div>
+              <div class="field"><label for="mn-pin">PIN</label><input id="mn-pin" type="password" inputmode="numeric" maxlength="6" value="password123" /></div>
+              <button class="btn btn-primary" type="submit" style="width:100%;">Sign in</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MENTEE ============ -->
+    <section class="view" id="view-mentee" hidden>
+      <div class="layout-split">
+        <div class="grid">
+          <section class="card">
+            <h2>Your 40-day journey</h2>
+            <p class="muted">Day 12 of 40 &middot; 30% complete</p>
+            <div class="day-grid" id="dayGrid" role="grid" aria-label="40 day progress grid"></div>
+          </section>
+
+          <section class="card" id="editor">
+            <h2>Day 12 reflection</h2>
+            <form id="day-form" novalidate>
+              <div class="field"><label for="q1">1. What did God teach me today?</label><textarea id="q1" rows="2">I am learning to trust in the plan.</textarea></div>
+              <div class="field"><label for="q2">2. How did I live out my purpose?</label><textarea id="q2" rows="2">Served a neighbor with patience.</textarea></div>
+              <div class="field"><label for="q3">3. What is my step for tomorrow?</label><textarea id="q3" rows="2">Call someone I have been meaning to encourage.</textarea></div>
+              <div class="field"><label for="other">Other reflections</label><textarea id="other" rows="2"></textarea></div>
+              <div class="field"><label for="remarks">Remarks</label><textarea id="remarks" rows="2"></textarea></div>
+              <div class="btn-row">
+                <button class="btn btn-primary" type="submit">Save day</button>
+                <button class="btn btn-ghost" type="button" id="shareBtn">Share step to Black Page</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card">
+            <h2>Black Page</h2>
+            <p class="muted">Shared steps for tomorrow from the community.</p>
+            <ul class="list">
+              <li><span>"Trust the process, one day at a time."</span><span class="pill pill-muted">Grace</span></li>
+              <li><span>"Serve without expecting return."</span><span class="pill pill-muted">Samuel</span></li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="grid">
+          <section class="card">
+            <div class="ring-wrap">
+              <div class="ring" style="--pct:30;" data-label="30%"></div>
+              <div><div class="stat"><div class="num">11</div><div class="lbl">Days done</div></div></div>
+            </div>
+          </section>
+          <section class="card grid" style="gap:16px;">
+            <div class="stat"><div class="num">5</div><div class="lbl">Current streak</div></div>
+            <div class="stat"><div class="num">8</div><div class="lbl">Best streak</div></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ MENTOR ============ -->
+    <section class="view" id="view-mentor" hidden>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-lg);">
+          <div>
+            <h2 style="margin:0;">Assigned mentees</h2>
+            <p class="muted" style="margin:4px 0 0;">Mara Wells &middot; showing 3 of 3</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="inviteBtn">Invite mentee</button>
+        </div>
+        <ul class="list" id="menteeList">
+          <li>
+            <div>
+              <div style="font-weight:600;">Grace Kim <span class="pill pill-success">Day 12</span></div>
+              <div class="muted">grace@example.com &middot; streak 5 &middot; 11/40 done</div>
+            </div>
+            <a class="btn btn-secondary btn-sm" data-view="mentor-detail" href="#mentor-detail">Open</a>
+          </li>
+          <li>
+            <div>
+              <div style="font-weight:600;">Samuel Ortiz <span class="pill pill-amber">Day 12</span></div>
+              <div class="muted">samuel@example.com &middot; streak 0 &middot; 12/40 done</div>
+            </div>
+            <a class="btn btn-secondary btn-sm" data-view="mentor-detail" href="#mentor-detail">Open</a>
+          </li>
+          <li>
+            <div>
+              <div style="font-weight:600;">Priya Nair <span class="pill pill-muted">Not started</span></div>
+              <div class="muted">priya@example.com &middot; assigned by Daniel Cho</div>
+            </div>
+            <a class="btn btn-secondary btn-sm" data-view="mentor-detail" href="#mentor-detail">Open</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ MENTOR DETAIL ============ -->
+    <section class="view" id="view-mentor-detail" hidden>
+      <div class="layout-split" style="--split-col:300px;">
+        <div class="grid">
+          <section class="card">
+            <h2>Daily record</h2>
+            <article class="record-day">
+              <h3>Day 12 <span class="pill pill-success">Submitted</span></h3>
+              <p><strong>Q1:</strong> I am learning to trust in the plan.</p>
+              <p><strong>Q2:</strong> Served a neighbor with patience.</p>
+              <p><strong>Q3:</strong> Call someone I have been meaning to encourage.</p>
+              <p class="muted">Submitted Nov 20 &middot; Updated Nov 21</p>
+              <div class="comment"><strong>Mara:</strong> Beautiful application. Keep going.</div>
+              <form class="comment-form" style="margin-top:12px;">
+                <div class="field" style="margin-bottom:8px;"><label for="c12" class="muted">Add comment</label><textarea id="c12" rows="2" placeholder="Write encouragement..."></textarea></div>
+                <button class="btn btn-primary btn-sm" type="submit">Post comment</button>
+              </form>
+            </article>
+            <article class="record-day">
+              <h3>Day 11 <span class="pill pill-success">Submitted</span></h3>
+              <p><strong>Q1:</strong> God met me in the quiet.</p>
+              <p><strong>Q2:</strong> Listened more than I spoke.</p>
+              <p><strong>Q3:</strong> Start the day in prayer.</p>
+              <p class="muted">Submitted Nov 19</p>
+              <form class="comment-form" style="margin-top:12px;">
+                <div class="field" style="margin-bottom:8px;"><label for="c11" class="muted">Add comment</label><textarea id="c11" rows="2" placeholder="Write encouragement..."></textarea></div>
+                <button class="btn btn-primary btn-sm" type="submit">Post comment</button>
+              </form>
+            </article>
+          </section>
+        </div>
+        <aside class="grid">
+          <section class="card">
+            <h3>Progress</h3>
+            <div class="ring-wrap">
+              <div class="ring" style="--pct:30;" data-label="30%"></div>
+              <div class="stat"><div class="num">11</div><div class="lbl">Days done</div></div>
+            </div>
+          </section>
+          <section class="card grid" style="gap:16px;">
+            <div class="stat"><div class="num">5</div><div class="lbl">Current streak</div></div>
+            <div class="stat"><div class="num">8</div><div class="lbl">Best streak</div></div>
+          </section>
+          <section class="card">
+            <h3>Assignment</h3>
+            <p class="muted">Mentor: Mara Wells</p>
+            <div class="btn-row">
+              <button class="btn btn-secondary btn-sm" id="reassignBtn">Reassign</button>
+              <a class="btn btn-secondary btn-sm" data-view="messages" href="#messages">Message mentee</a>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ MESSAGES ============ -->
+    <section class="view" id="view-messages" hidden>
+      <div style="max-width:720px;margin:0 auto;">
+        <div class="card">
+          <h2>Conversation with Mara Wells (Mentor)</h2>
+          <ul class="list" style="display:block;">
+            <li style="display:block;border:none;"><div class="muted">Mara &middot; Nov 21</div><div>Your mentor left a comment on day 12: "Beautiful application. Keep going."</div></li>
+            <li style="display:block;border:none;"><div class="muted" style="text-align:right;">You &middot; Nov 21</div><div style="text-align:right;">Thank you! Day 13 is about serving.</div></li>
+            <li style="display:block;border:none;"><div class="muted">Mara &middot; Nov 22</div><div>Proud of you. Remember the ebook is in the header if you need it.</div></li>
+          </ul>
+          <form id="msg-form" style="margin-top:16px;">
+            <div class="field" style="margin-bottom:8px;"><label for="msg" class="muted">Message</label><textarea id="msg" rows="3" placeholder="Write a message..."></textarea></div>
+            <button class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+        <div class="card" style="margin-top:24px;">
+          <h2>Notifications</h2>
+          <ul class="list">
+            <li><span>Daily reminder email with streak tiles</span><span class="pill pill-amber">Email</span></li>
+            <li><span>Mentor activity: Samuel submitted day 12</span><span class="pill pill-success">Email</span></li>
+            <li><span>New message from Daniel Cho</span><span class="pill pill-muted">In-app</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+        </div>
+        <div>
+          <div class="footer-title">40 Days Purpose Driven Life</div>
+          <p class="tagline">A daily reflection tracker</p>
+        </div>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a data-view="home" href="#home">Home</a>
+        <a data-view="mentee" href="#mentee">Tracker</a>
+        <a data-view="mentor" href="#mentor">Mentor</a>
+        <a data-view="messages" href="#messages">Messages</a>
+        <a href="https://drive.google.com/uc?export=download&id=1-pre0GELPsrp_YdGkNXZumKLqjW5RycS" target="_blank" rel="noopener noreferrer">Ebook</a>
+      </nav>
+    </div>
+    <div class="footer-base">&copy; 2026 40 Days Purpose Driven Life &middot; Single-file UI demo</div>
+  </footer>
+
+  <div class="modal-backdrop" id="inviteModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
+      <h2 id="inviteTitle">Invite mentee</h2>
+      <div class="field"><label for="iv-name">Name</label><input id="iv-name" /></div>
+      <div class="field"><label for="iv-email">Email</label><input id="iv-email" type="email" /></div>
+      <p class="muted">A single-use join link (7-day expiry) will be emailed.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-secondary" id="iv-cancel">Cancel</button>
+        <button class="btn btn-primary" id="iv-send">Send invite</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="reassignModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="raTitle">
+      <h2 id="raTitle">Reassign mentee</h2>
+      <div class="field"><label for="ra-email">New mentor email</label><input id="ra-email" value="daniel.cho@example.com" /></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-secondary" id="ra-cancel">Cancel</button>
+        <button class="btn btn-primary" id="ra-save">Reassign</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>Saved.</div>
+
+  <script>
+    (function () {
+      "use strict";
+      function $(id) { return document.getElementById(id); }
+      function toast(m) {
+        var el = $("toast");
+        el.textContent = m; el.hidden = false;
+        clearTimeout(toast._t);
+        toast._t = setTimeout(function () { el.hidden = true; }, 2000);
+      }
+
+      var toggle = document.querySelector(".nav-toggle");
+      var actions = $("headerActions");
+      function closeMenu() { actions.classList.remove("is-open"); toggle.setAttribute("aria-expanded", "false"); }
+      toggle.addEventListener("click", function () {
+        var open = actions.classList.toggle("is-open");
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      window.addEventListener("resize", function () { if (window.innerWidth >= 640) closeMenu(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") closeMenu(); });
+
+      var views = [].slice.call(document.querySelectorAll(".view"));
+      var navLinks = [].slice.call(document.querySelectorAll("[data-view]"));
+      function show(name) {
+        var found = false;
+        views.forEach(function (v) {
+          var match = v.id === "view-" + name;
+          v.hidden = !match;
+          if (match) found = true;
+        });
+        if (!found) { views.forEach(function (v) { v.hidden = v.id !== "view-home"; }); name = "home"; }
+        navLinks.forEach(function (a) {
+          if (a.getAttribute("data-view") === name) a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        });
+        if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+        closeMenu();
+        window.scrollTo(0, 0);
+      }
+      navLinks.forEach(function (a) {
+        a.addEventListener("click", function (e) { e.preventDefault(); show(a.getAttribute("data-view")); });
+      });
+      window.addEventListener("hashchange", function () { show((location.hash || "#home").replace("#", "")); });
+
+      var tabs = document.querySelectorAll(".tab");
+      tabs.forEach(function (t) {
+        t.addEventListener("click", function () {
+          tabs.forEach(function (x) { x.setAttribute("aria-selected", "false"); });
+          t.setAttribute("aria-selected", "true");
+          $("pane-mentee").hidden = t.id !== "tab-mentee";
+          $("pane-mentor").hidden = t.id !== "tab-mentor";
+        });
+      });
+
+      var grid = $("dayGrid");
+      for (var d = 1; d <= 40; d++) {
+        var cell = document.createElement("div");
+        cell.className = "day-cell" + (d <= 11 ? " done" : d === 12 ? " current" : "");
+        cell.setAttribute("role", "gridcell");
+        cell.textContent = d;
+        grid.appendChild(cell);
+      }
+
+      $("signin-form").addEventListener("submit", function (e) { e.preventDefault(); toast("Signed in as mentee."); show("mentee"); });
+      $("mentor-form").addEventListener("submit", function (e) { e.preventDefault(); toast("Signed in as mentor."); show("mentor"); });
+      $("signup-form").addEventListener("submit", function (e) { e.preventDefault(); toast("Account created."); });
+      $("link-signup").addEventListener("click", function (e) { e.preventDefault(); $("signup-block").hidden = false; $("magic-block").hidden = true; });
+      $("link-magic").addEventListener("click", function (e) { e.preventDefault(); $("magic-block").hidden = false; $("signup-block").hidden = true; });
+      $("mg-send").addEventListener("click", function () { toast("Login link sent."); });
+
+      $("day-form").addEventListener("submit", function (e) { e.preventDefault(); toast("Day saved."); });
+      $("shareBtn").addEventListener("click", function () { toast("Shared to Black Page."); });
+
+      $("inviteBtn").addEventListener("click", function () { $("inviteModal").hidden = false; $("iv-name").focus(); });
+      $("iv-cancel").addEventListener("click", function () { $("inviteModal").hidden = true; });
+      $("iv-send").addEventListener("click", function () { $("inviteModal").hidden = true; toast("Invite sent."); });
+
+      $("reassignBtn").addEventListener("click", function () { $("reassignModal").hidden = false; });
+      $("ra-cancel").addEventListener("click", function () { $("reassignModal").hidden = true; });
+      $("ra-save").addEventListener("click", function () { $("reassignModal").hidden = true; toast("Mentee reassigned."); });
+
+      [].forEach.call(document.querySelectorAll(".comment-form"), function (f) {
+        f.addEventListener("submit", function (e) { e.preventDefault(); toast("Comment posted. Mentee notified."); f.reset(); });
+      });
+      $("msg-form").addEventListener("submit", function (e) { e.preventDefault(); toast("Message sent to mentor."); this.reset(); });
+
+      show((location.hash || "#home").replace("#", ""));
+    })();
+  </script>
+</body>
+</html>

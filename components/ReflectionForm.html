@@ -1,0 +1,174 @@
+<!-- Reflection Form Component -->
+<section class="card" id="reflectionCard">
+  <h2 id="formTitle">Day 1 &mdash; Your reflection</h2>
+  <p class="lastsaved" id="lastSaved"><span class="dotp"></span><span id="lastSavedText">Not saved yet</span></p>
+
+  <form id="reflectionForm" autocomplete="off" novalidate>
+    <div class="field">
+      <label for="whatIsGodSaying">What is God saying to me through this?</label>
+      <textarea id="whatIsGodSaying" placeholder="Draft your response here" rows="3"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="howToApply">How can I apply this truth today?</label>
+      <textarea id="howToApply" placeholder="Draft your response here" rows="3"></textarea>
+    </div>
+
+    <div class="field q3field">
+      <label for="stepTomorrow">What step can I take tomorrow to align more with my purpose?</label>
+      <textarea id="stepTomorrow" placeholder="Draft your response here" rows="3"></textarea>
+      <div class="share-row">
+        <span class="tip">Double-check this answer, then share it below.</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="shareBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>
+          </svg>
+          Share to Black Page
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="otherReflections">Other reflections</label>
+      <textarea id="otherReflections" placeholder="Draft your response here" rows="3"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="remarks">Remarks</label>
+      <textarea id="remarks" placeholder="Draft your response here" rows="3"></textarea>
+    </div>
+
+    <div class="mentor-comments" id="mentorComments" hidden>
+      <h3>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>
+        </svg>
+        Mentor notes for this day
+      </h3>
+      <div id="mentorCommentsList"></div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="prevDay" aria-label="Previous day">&larr; Prev</button>
+      <button type="button" class="btn btn-ghost" id="nextDay" aria-label="Next day">Next &rarr;</button>
+      <span class="spacer"></span>
+      <button type="submit" class="btn btn-primary" id="saveBtn">Save reflection</button>
+    </div>
+  </form>
+</section>
+
+<script type="module">
+export class ReflectionFormComponent {
+  constructor(container = '#reflectionCard') {
+    this.container = document.querySelector(container);
+    this.callbacks = {
+      onSave: null,
+      onShare: null,
+      onPrevDay: null,
+      onNextDay: null
+    };
+    this.currentDay = 1;
+    this.init();
+  }
+
+  init() {
+    this.container.querySelector('#reflectionForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.callbacks.onSave?.(this.collect());
+    });
+
+    this.container.querySelector('#shareBtn')?.addEventListener('click', () => {
+      const text = this.container.querySelector('#stepTomorrow').value.trim();
+      if (!text) return;
+      this.callbacks.onShare?.(text, this.currentDay);
+    });
+
+    this.container.querySelector('#prevDay')?.addEventListener('click', () => {
+      this.callbacks.onPrevDay?.(this.currentDay - 1);
+    });
+
+    this.container.querySelector('#nextDay')?.addEventListener('click', () => {
+      this.callbacks.onNextDay?.(this.currentDay + 1);
+    });
+  }
+
+  collect() {
+    return {
+      day: this.currentDay,
+      whatIsGodSaying: this.container.querySelector('#whatIsGodSaying').value,
+      howToApply: this.container.querySelector('#howToApply').value,
+      stepTomorrow: this.container.querySelector('#stepTomorrow').value,
+      otherReflections: this.container.querySelector('#otherReflections').value,
+      remarks: this.container.querySelector('#remarks').value
+    };
+  }
+
+  fill(data) {
+    if (!data) return;
+    this.container.querySelector('#whatIsGodSaying').value = data.whatIsGodSaying || '';
+    this.container.querySelector('#howToApply').value = data.howToApply || '';
+    this.container.querySelector('#stepTomorrow').value = data.stepTomorrow || '';
+    this.container.querySelector('#otherReflections').value = data.otherReflections || '';
+    this.container.querySelector('#remarks').value = data.remarks || '';
+
+    if (data.submittedAt || data.updatedAt) {
+      this.setLastSaved(data.updatedAt || data.submittedAt);
+    }
+
+    this.renderMentorComments(data.comments || []);
+  }
+
+  setDay(day) {
+    this.currentDay = Math.max(1, Math.min(40, day));
+    this.container.querySelector('#formTitle').textContent = `Day ${this.currentDay} \u2014 Your reflection`;
+  }
+
+  setLastSaved(isoString) {
+    if (!isoString) {
+      this.container.querySelector('#lastSavedText').textContent = 'Not saved yet';
+      return;
+    }
+    const date = new Date(isoString);
+    const formatted = date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    this.container.querySelector('#lastSavedText').textContent = `Last saved ${formatted}`;
+  }
+
+  renderMentorComments(comments) {
+    const box = this.container.querySelector('#mentorComments');
+    const list = this.container.querySelector('#mentorCommentsList');
+    if (!comments.length) { box.hidden = true; return; }
+    box.hidden = false;
+    list.innerHTML = comments.map(c => `
+      <div class="mc">
+        <div class="meta">Mentor \u00b7 ${this.formatDate(c.createdAt)}</div>
+        <div>${this.escapeHtml(c.comment)}</div>
+      </div>
+    `).join('');
+  }
+
+  formatDate(iso) {
+    if (!iso) return '';
+    try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; }
+  }
+
+  escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  setLoading(loading) {
+    const btn = this.container.querySelector('#saveBtn');
+    if (btn) { btn.disabled = loading; btn.textContent = loading ? 'Saving...' : 'Save reflection'; }
+  }
+
+  onSave(cb) { this.callbacks.onSave = cb; }
+  onShare(cb) { this.callbacks.onShare = cb; }
+  onPrevDay(cb) { this.callbacks.onPrevDay = cb; }
+  onNextDay(cb) { this.callbacks.onNextDay = cb; }
+}
+
+if (typeof window !== 'undefined' && !window.ReflectionFormComponent) {
+  window.ReflectionFormComponent = ReflectionFormComponent;
+}
+</script>

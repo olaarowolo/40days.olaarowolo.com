@@ -1,0 +1,40 @@
+<!-- CTA Component -->
+<section class="cta" id="cta">
+  <div class="cta-ic" aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2l2.4 6.9H22l-5.8 4.2 2.2 6.9L12 16.8 5.6 20l2.2-6.9L2 8.9h7.6L12 2Z"/>
+    </svg>
+  </div>
+  <div class="cta-body">
+    <h2>Keep going beyond the 40 days</h2>
+    <p>You have shown up for yourself. Consider signing up for <strong>Beyond Success</strong> and reserve your place in the next cohort &mdash; keep the momentum alive with a community walking the same path.</p>
+    <a class="btn btn-primary" id="ctaBtn" href="https://olaarowolo.com/beyond-success" target="_blank" rel="noopener noreferrer">
+      Sign up for the next cohort
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M13 6l6 6-6 6"/>
+      </svg>
+    </a>
+  </div>
+</section>
+
+<script type="module">
+export class CTAComponent {
+  constructor(container = '#cta') {
+    this.container = document.querySelector(container);
+  }
+
+  setUrl(url) {
+    this.container.querySelector('#ctaBtn').href = url;
+  }
+
+  setContent(title, description, buttonText) {
+    if (title) this.container.querySelector('.cta-body h2').textContent = title;
+    if (description) this.container.querySelector('.cta-body p').innerHTML = description;
+    if (buttonText) this.container.querySelector('#ctaBtn').childNodes[0].textContent = buttonText + ' ';
+  }
+}
+
+if (typeof window !== 'undefined' && !window.CTAComponent) {
+  window.CTAComponent = CTAComponent;
+}
+</script>

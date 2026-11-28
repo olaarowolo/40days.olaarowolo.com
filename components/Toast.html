@@ -1,0 +1,38 @@
+<!-- Toast Component -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+export class ToastComponent {
+  constructor(container = '#toast') {
+    this.toast = document.querySelector(container);
+    this.timeoutId = null;
+  }
+
+  show(message, duration = 2200) {
+    this.toast.textContent = message;
+    this.toast.classList.add('show');
+    clearTimeout(this.timeoutId);
+    this.timeoutId = setTimeout(() => this.hide(), duration);
+  }
+
+  hide() {
+    this.toast.classList.remove('show');
+  }
+
+  success(message, duration) { this.show(message, duration); }
+  error(message, duration) { this.show(message, duration); }
+  info(message, duration) { this.show(message, duration); }
+}
+
+// Singleton
+let toastInstance = null;
+export function getToast() {
+  if (!toastInstance) toastInstance = new ToastComponent();
+  return toastInstance;
+}
+
+if (typeof window !== 'undefined') {
+  window.ToastComponent = ToastComponent;
+  window.getToast = getToast;
+}
+</script>

@@ -1,0 +1,66 @@
+<!-- Topbar/Header Component -->
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>
+      </svg>
+    </div>
+    <div>
+      <h1>40 Days Purpose Driven Life</h1>
+      <p>A daily reflection tracker</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="whoami" id="whoami"></span>
+    <div class="progress-ring" role="img" aria-label="Journey progress" id="progressRing">
+      <svg width="84" height="84" viewBox="0 0 84 84">
+        <circle cx="42" cy="42" r="36" fill="none" stroke="#EFE7D6" stroke-width="8"/>
+        <circle id="ringFill" cx="42" cy="42" r="36" fill="none" stroke="url(#progressGradient)" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/>
+        <defs>
+          <linearGradient id="progressGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#F59E0B"/>
+            <stop offset="1" stop-color="#D97706"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="num"><span id="ringText">0/40<small>days</small></span></div>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" id="signOutBtn">Sign out</button>
+  </div>
+</header>
+
+<script type="module">
+export class TopbarComponent {
+  constructor(container = '#topbar') {
+    this.container = document.querySelector(container);
+    this.callbacks = { onSignOut: null };
+    this.init();
+  }
+
+  init() {
+    this.container.querySelector('#signOutBtn')?.addEventListener('click', () => {
+      this.callbacks.onSignOut?.();
+    });
+  }
+
+  setUser(email, role = 'mentee') {
+    this.container.querySelector('#whoami').textContent = email || '';
+    this.container.querySelector('#signOutBtn').textContent = role === 'mentor' ? 'Sign out' : 'Sign out';
+  }
+
+  updateProgress(completed, total = 40) {
+    const circumference = 226.2;
+    const offset = circumference * (1 - completed / total);
+    this.container.querySelector('#ringFill').style.strokeDashoffset = String(offset);
+    this.container.querySelector('#ringText').innerHTML = `${completed}/${total}<small>days</small>`;
+    this.container.querySelector('.progress-ring').setAttribute('aria-label', `Journey progress: ${completed} of ${total} days completed`);
+  }
+
+  onSignOut(cb) { this.callbacks.onSignOut = cb; }
+}
+
+if (typeof window !== 'undefined' && !window.TopbarComponent) {
+  window.TopbarComponent = TopbarComponent;
+}
+</script>

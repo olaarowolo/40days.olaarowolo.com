@@ -1,0 +1,91 @@
+<!-- Hero / Question Grid Component -->
+<section class="hero" id="hero">
+  <div class="greeting" id="greeting">Dear Friend,</div>
+  <p class="lede">It is another day on this 40-day journey. Ask yourself these questions. Reflecting on them allows the ideas you have read to sink in &mdash; assimilating how they speak to you.</p>
+
+  <div class="hero-actions">
+    <a class="btn btn-primary btn-sm" id="ebookBtn" href="https://drive.google.com/uc?export=download&id=1-pre0GELPsrp_YdGkNXZumKLqjW5RycS" target="_blank" rel="noopener noreferrer">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>
+      </svg>
+      Download the book (ebook)
+    </a>
+  </div>
+
+  <div class="qgrid" id="questionGrid">
+    <div class="qcard q1">
+      <div class="ic" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.4 4.8.7.7 1.1 1.3 1.3 2.2h4.6c.2-.9.6-1.5 1.3-2.2C17 12.6 18 11.2 18 9a6 6 0 0 0-6-6Z"/>
+          <path d="M9 18h6M10 21h4"/>
+        </svg>
+      </div>
+      <div>
+        <h3>What is God saying to me through this?</h3>
+        <p>Listen for the word that meets you today.</p>
+      </div>
+    </div>
+
+    <div class="qcard q2">
+      <div class="ic" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>
+        </svg>
+      </div>
+      <div>
+        <h3>How can I apply this truth today?</h3>
+        <p>Turn insight into a lived practice.</p>
+      </div>
+    </div>
+
+    <div class="qcard q3">
+      <div class="ic" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6"/>
+        </svg>
+      </div>
+      <div>
+        <h3>What step can I take tomorrow to align more with my purpose?</h3>
+        <p>One deliberate step forward.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="note"><strong>Double-check the third question</strong> and share it on the black page below. Ensure you do these &mdash; they are what make the reading sink in.</div>
+</section>
+
+<script type="module">
+export class HeroComponent {
+  constructor(container = '#hero') {
+    this.container = document.querySelector(container);
+  }
+
+  setGreeting(name) {
+    this.container.querySelector('#greeting').textContent = `Dear ${name || 'Friend'},`;
+  }
+
+  setEbookUrl(url) {
+    const link = this.container.querySelector('#ebookBtn');
+    if (link) link.href = url;
+  }
+
+  updateQuestions(questions) {
+    const grid = this.container.querySelector('#questionGrid');
+    if (!questions || !grid) return;
+
+    grid.innerHTML = questions.map((q, i) => `
+      <div class="qcard q${i + 1}">
+        <div class="ic" aria-hidden="true">${q.icon || ''}</div>
+        <div>
+          <h3>${q.title}</h3>
+          <p>${q.description}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+if (typeof window !== 'undefined' && !window.HeroComponent) {
+  window.HeroComponent = HeroComponent;
+}
+</script>

@@ -1,0 +1,259 @@
+<!-- Auth Component -->
+<!-- Usage: Include this in your page and initialize with AuthComponent.init() -->
+
+<section class="auth-wrap" id="authView">
+  <div class="auth-card">
+    <div class="brand" style="margin-bottom: var(--space-lg)">
+      <div class="mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>
+        </svg>
+      </div>
+      <div><h1>40 Days Purpose Driven Life</h1><p>A daily reflection tracker</p></div>
+    </div>
+
+    <div class="tabs" role="tablist" id="authTabs">
+      <button type="button" id="tabMentee" class="active" role="tab" data-tab="mentee">Mentee</button>
+      <button type="button" id="tabMentor" role="tab" data-tab="mentor">Mentor</button>
+    </div>
+
+    <!-- Mentee Auth -->
+    <div id="menteeAuth">
+      <!-- PIN Login -->
+      <div id="menteePinLogin" data-mode="login">
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in with your email and PIN.</p>
+        <form id="pinLoginForm" autocomplete="off">
+          <div class="field"><label for="pinLoginEmail">Email</label><input type="email" id="pinLoginEmail" placeholder="you@example.com" autocomplete="email"></div>
+          <div class="field"><label for="pinLoginPin">PIN</label><input type="text" id="pinLoginPin" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"></div>
+          <p class="form-err" id="pinLoginErr"></p>
+          <button type="submit" class="btn btn-primary full">Sign in</button>
+        </form>
+        <div class="auth-switch">No account yet? <a id="toSignup" href="#" data-mode="signup">Create your account</a></div>
+        <div class="auth-switch" style="margin-top: var(--space-sm)"><a id="toLinkLogin" href="#" data-mode="links">Or request a login link by email</a></div>
+      </div>
+
+      <!-- Magic Link Login -->
+      <div id="menteeLinkLogin" hidden data-mode="links">
+        <h2>Login link</h2>
+        <p class="sub">Enter your email and we will send a one-time login link.</p>
+        <form id="loginForm" autocomplete="off">
+          <div class="field"><label for="loginEmail">Email</label><input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email"></div>
+          <p class="form-err" id="loginErr"></p>
+          <button type="submit" class="btn btn-primary full">Email me a login link</button>
+        </form>
+        <div class="auth-switch">Have a PIN? <a id="toPinLogin" href="#" data-mode="login">Sign in with PIN</a></div>
+      </div>
+
+      <!-- Signup -->
+      <div id="menteeSignup" hidden data-mode="signup">
+        <h2>Begin the journey</h2>
+        <p class="sub">Create your private record with a 4 to 6 digit PIN.</p>
+        <form id="signupForm" autocomplete="off">
+          <div class="field"><label for="suName">Your name</label><input type="text" id="suName" maxlength="40" placeholder="Firstname" autocomplete="name"></div>
+          <div class="field"><label for="suEmail">Email</label><input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email"></div>
+          <div class="field"><label for="suPin">PIN (4-6 digits)</label><input type="text" id="suPin" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"></div>
+          <div class="field"><label for="suPinConfirm">Confirm PIN</label><input type="text" id="suPinConfirm" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"></div>
+          <p class="form-err" id="signupErr"></p>
+          <button type="submit" class="btn btn-primary full">Create account</button>
+        </form>
+        <div class="auth-switch">Already have a record? <a id="toLogin" href="#" data-mode="login">Sign in with PIN</a></div>
+      </div>
+    </div>
+
+    <!-- Mentor Auth -->
+    <div id="mentorAuth" hidden>
+      <div id="mentorPinLogin" data-mode="login">
+        <h2>Mentor access</h2>
+        <p class="sub">Sign in with your mentor email and PIN.</p>
+        <form id="mentorPinForm" autocomplete="off">
+          <div class="field"><label for="mentorEmail">Mentor email</label><input type="email" id="mentorEmail" placeholder="mentor@example.com" autocomplete="email"></div>
+          <div class="field"><label for="mentorPin">PIN</label><input type="text" id="mentorPin" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"></div>
+          <p class="form-err" id="mentorErr"></p>
+          <button type="submit" class="btn btn-primary full">Sign in</button>
+        </form>
+        <div class="auth-switch">No PIN set? <a id="toMentorLinkLogin" href="#" data-mode="links">Request a login link by email</a></div>
+      </div>
+      <div id="mentorLinkLogin" hidden data-mode="links">
+        <h2>Mentor login link</h2>
+        <p class="sub">Enter your mentor email to receive a one-time login link.</p>
+        <form id="mentorLoginForm" autocomplete="off">
+          <div class="field"><label for="mentorLinkEmail">Mentor email</label><input type="email" id="mentorLinkEmail" placeholder="mentor@example.com" autocomplete="email"></div>
+          <p class="form-err" id="mentorLinkErr"></p>
+          <button type="submit" class="btn btn-primary full">Email me a login link</button>
+        </form>
+        <div class="auth-switch"><a id="toMentorPinLogin" href="#" data-mode="login">Back to PIN sign in</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+// Auth Component - handles all authentication UI logic
+export class AuthComponent {
+  constructor(container = '#authView') {
+    this.container = document.querySelector(container);
+    this.currentTab = 'mentee';
+    this.currentMenteeMode = 'login';
+    this.currentMentorMode = 'login';
+    this.callbacks = {
+      onSignIn: null,
+      onSignUp: null,
+      onMagicLink: null,
+      onMentorSignIn: null,
+      onMentorMagicLink: null
+    };
+    this.init();
+  }
+
+  init() {
+    this.bindTabSwitching();
+    this.bindMenteeModeSwitching();
+    this.bindMentorModeSwitching();
+    this.bindForms();
+  }
+
+  bindTabSwitching() {
+    this.container.querySelectorAll('#authTabs button').forEach(btn => {
+      btn.addEventListener('click', () => this.switchTab(btn.dataset.tab));
+    });
+  }
+
+  switchTab(tab) {
+    this.currentTab = tab;
+    this.container.querySelectorAll('#authTabs button').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+      b.setAttribute('aria-selected', b.dataset.tab === tab);
+    });
+    this.container.querySelector('#menteeAuth').hidden = tab !== 'mentee';
+    this.container.querySelector('#mentorAuth').hidden = tab !== 'mentor';
+    if (tab === 'mentee') this.setMenteeMode('login');
+    else this.setMentorMode('login');
+  }
+
+  bindMenteeModeSwitching() {
+    const links = this.container.querySelectorAll('#menteeAuth a[data-mode]');
+    links.forEach(a => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.setMenteeMode(a.dataset.mode);
+    }));
+  }
+
+  setMenteeMode(mode) {
+    this.currentMenteeMode = mode;
+    ['login', 'links', 'signup'].forEach(m => {
+      this.container.querySelector(`#menteeAuth [data-mode="${m}"]`).hidden = m !== mode;
+    });
+  }
+
+  bindMentorModeSwitching() {
+    this.container.querySelector('#toMentorLinkLogin')?.addEventListener('click', (e) => {
+      e.preventDefault(); this.setMentorMode('links');
+    });
+    this.container.querySelector('#toMentorPinLogin')?.addEventListener('click', (e) => {
+      e.preventDefault(); this.setMentorMode('login');
+    });
+  }
+
+  setMentorMode(mode) {
+    this.currentMentorMode = mode;
+    this.container.querySelector('#mentorPinLogin').hidden = mode !== 'login';
+    this.container.querySelector('#mentorLinkLogin').hidden = mode !== 'links';
+  }
+
+  bindForms() {
+    // Mentee PIN login
+    this.container.querySelector('#pinLoginForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = this.container.querySelector('#pinLoginEmail').value.trim();
+      const pin = this.container.querySelector('#pinLoginPin').value;
+      this.clearError('pinLoginErr');
+      this.callbacks.onSignIn?.({ email, pin, role: 'mentee' });
+    });
+
+    // Mentor PIN login
+    this.container.querySelector('#mentorPinForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = this.container.querySelector('#mentorEmail').value.trim();
+      const pin = this.container.querySelector('#mentorPin').value;
+      this.clearError('mentorErr');
+      this.callbacks.onMentorSignIn?.({ email, pin });
+    });
+
+    // Magic link (mentee)
+    this.container.querySelector('#loginForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = this.container.querySelector('#loginEmail').value.trim();
+      this.clearError('loginErr');
+      this.callbacks.onMagicLink?.({ email, role: 'mentee' });
+    });
+
+    // Magic link (mentor)
+    this.container.querySelector('#mentorLoginForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = this.container.querySelector('#mentorLinkEmail').value.trim();
+      this.clearError('mentorLinkErr');
+      this.callbacks.onMentorMagicLink?.({ email });
+    });
+
+    // Signup
+    this.container.querySelector('#signupForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pin = this.container.querySelector('#suPin').value;
+      const confirm = this.container.querySelector('#suPinConfirm').value;
+      if (pin !== confirm) {
+        this.showError('signupErr', 'PINs do not match.');
+        return;
+      }
+      this.clearError('signupErr');
+      this.callbacks.onSignUp?.({
+        firstName: this.container.querySelector('#suName').value.trim(),
+        email: this.container.querySelector('#suEmail').value.trim(),
+        pin
+      });
+    });
+  }
+
+  // Public API
+  onSignIn(cb) { this.callbacks.onSignIn = cb; }
+  onSignUp(cb) { this.callbacks.onSignUp = cb; }
+  onMagicLink(cb) { this.callbacks.onMagicLink = cb; }
+  onMentorSignIn(cb) { this.callbacks.onMentorSignIn = cb; }
+  onMentorMagicLink(cb) { this.callbacks.onMentorMagicLink = cb; }
+
+  showError(id, message) {
+    const el = this.container.querySelector(`#${id}`);
+    if (el) { el.textContent = message; el.style.color = 'var(--color-destructive)'; }
+  }
+
+  showSuccess(id, message) {
+    const el = this.container.querySelector(`#${id}`);
+    if (el) { el.textContent = message; el.style.color = 'var(--color-accent)'; }
+  }
+
+  clearError(id) {
+    const el = this.container.querySelector(`#${id}`);
+    if (el) { el.textContent = ''; el.style.color = 'var(--color-accent)'; }
+  }
+
+  setLoading(formId, loading) {
+    const btn = this.container.querySelector(`#${formId} button[type="submit"]`);
+    if (btn) { btn.disabled = loading; btn.textContent = loading ? 'Please wait...' : btn.dataset.originalText || 'Submit'; }
+  }
+
+  resetForms() {
+    this.container.querySelectorAll('form').forEach(f => f.reset());
+    this.setMenteeMode('login');
+    this.setMentorMode('login');
+    this.switchTab('mentee');
+  }
+}
+
+// Auto-init if not using modules
+if (typeof window !== 'undefined' && !window.AuthComponent) {
+  window.AuthComponent = AuthComponent;
+  document.addEventListener('DOMContentLoaded', () => {
+    window.authComponent = new AuthComponent();
+  });
+}
+</script>

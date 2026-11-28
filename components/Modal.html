@@ -1,0 +1,89 @@
+<!-- Modal Component -->
+<div class="modal-overlay" id="modalOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h2 id="modalTitle"></h2>
+    <p id="modalMessage" style="color:var(--color-muted-foreground);margin:0 0 var(--space-lg)"></p>
+    <div class="actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script type="module">
+export class ModalComponent {
+  constructor(container = '#modalOverlay') {
+    this.overlay = document.querySelector(container);
+    this.modal = this.overlay?.querySelector('.modal');
+    this.callbacks = { onClose: null };
+    this.init();
+  }
+
+  init() {
+    // Close on overlay click
+    this.overlay?.addEventListener('click', (e) => {
+      if (e.target === this.overlay) this.hide();
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !this.overlay?.hidden) this.hide();
+    });
+  }
+
+  show(title, message, actions = []) {
+    this.overlay.querySelector('#modalTitle').textContent = title;
+    this.overlay.querySelector('#modalMessage').textContent = message;
+
+    const actionsContainer = this.overlay.querySelector('#modalActions');
+    actionsContainer.innerHTML = '';
+
+    actions.forEach(({ text, variant = 'primary', onClick, closeOnClick = true }) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `btn btn-${variant} ${variant === 'secondary' ? 'btn-secondary' : ''}`;
+      btn.textContent = text;
+      btn.addEventListener('click', () => {
+        onClick?.();
+        if (closeOnClick) this.hide();
+      });
+      actionsContainer.appendChild(btn);
+    });
+
+    this.overlay.hidden = false;
+    // Force reflow for animation
+    this.overlay.offsetHeight;
+    this.overlay.removeAttribute('hidden');
+  }
+
+  hide() {
+    this.overlay.hidden = true;
+    this.callbacks.onClose?.();
+  }
+
+  onClose(cb) { this.callbacks.onClose = cb; }
+
+  // Convenience methods
+  confirm(title, message, onConfirm) {
+    this.show(title, message, [
+      { text: 'Cancel', variant: 'secondary', onClick: () => {} },
+      { text: 'Confirm', variant: 'primary', onClick: onConfirm }
+    ]);
+  }
+
+  alert(title, message) {
+    this.show(title, message, [
+      { text: 'OK', variant: 'primary', onClick: () => {} }
+    ]);
+  }
+}
+
+// Singleton instance
+let modalInstance = null;
+export function getModal() {
+  if (!modalInstance) modalInstance = new ModalComponent();
+  return modalInstance;
+}
+
+if (typeof window !== 'undefined') {
+  window.ModalComponent = ModalComponent;
+  window.getModal = getModal;
+}
+</script>

@@ -1,0 +1,333 @@
+<!-- Mentor Dashboard Component -->
+<div id="mentorView">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>
+        </svg>
+      </div>
+      <div><h1>Mentor Dashboard</h1><p>Review and comment on mentee records</p></div>
+    </div>
+    <div class="topbar-right">
+      <span class="whoami">Mentor</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="mentorSignOut">Sign out</button>
+    </div>
+  </header>
+
+  <div id="mentorList">
+    <div class="mentor-head">
+      <h2 style="font-size:1.2rem">Mentees</h2>
+      <div style="display:flex;gap:var(--space-sm)">
+        <button type="button" class="btn btn-secondary btn-sm" id="inviteToggle">Invite mentee</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="refreshMentees">Refresh</button>
+      </div>
+    </div>
+
+    <form id="inviteForm" autocomplete="off" hidden style="display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:flex-end;margin-bottom:var(--space-lg);padding:var(--space-md);background:var(--color-muted);border-radius:var(--radius-md)">
+      <div class="field" style="flex:1;min-width:140px;margin:0"><label for="invName">Mentee name</label><input type="text" id="invName" maxlength="40" placeholder="Firstname"></div>
+      <div class="field" style="flex:1;min-width:160px;margin:0"><label for="invEmail">Mentee email</label><input type="email" id="invEmail" placeholder="mentee@example.com"></div>
+      <button type="submit" class="btn btn-primary btn-sm">Send invite</button>
+      <p class="form-err" id="inviteErr" style="flex-basis:100%;margin:0"></p>
+    </form>
+
+    <div class="mentee-grid" id="menteeGrid"></div>
+  </div>
+
+  <div id="mentorDetail" hidden>
+    <a class="backlink" id="backToList">&larr; Back to all mentees</a>
+    <div class="card" style="margin-bottom:var(--space-lg)">
+      <h2 id="mdName"></h2>
+      <p class="sub" id="mdMeta" style="color:var(--color-muted-foreground);font-size:.85rem"></p>
+      <div class="stats" id="mdStats"></div>
+      <div class="reassign">
+        <label for="reassignEmail">Assigned mentor</label>
+        <div class="reassign-row">
+          <input type="email" id="reassignEmail" list="mentorOptions" placeholder="mentor@example.com">
+          <datalist id="mentorOptions"></datalist>
+          <button type="button" class="btn btn-secondary btn-sm" id="reassignBtn">Reassign</button>
+        </div>
+      </div>
+    </div>
+    <div id="mdRecords"></div>
+  </div>
+</div>
+
+<script type="module">
+export class MentorDashboardComponent {
+  constructor(container = '#mentorView') {
+    this.container = document.querySelector(container);
+    this.mentees = [];
+    this.selectedId = null;
+    this.callbacks = {
+      onInvite: null,
+      onRefresh: null,
+      onBackToList: null,
+      onReassign: null,
+      onAddComment: null,
+      onSignOut: null
+    };
+    this.init();
+  }
+
+  init() {
+    this.container.querySelector('#inviteToggle')?.addEventListener('click', () => {
+      const form = this.container.querySelector('#inviteForm');
+      form.hidden = !form.hidden;
+      if (!form.hidden) {
+        this.container.querySelector('#inviteErr').textContent = '';
+        this.container.querySelector('#invName').focus();
+      }
+    });
+
+    this.container.querySelector('#inviteForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.container.querySelector('#inviteErr').textContent = '';
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true;
+      this.callbacks.onInvite?.({
+        firstName: this.container.querySelector('#invName').value.trim(),
+        email: this.container.querySelector('#invEmail').value.trim()
+      }).finally(() => btn.disabled = false);
+    });
+
+    this.container.querySelector('#refreshMentees')?.addEventListener('click', () => {
+      this.callbacks.onRefresh?.();
+    });
+
+    this.container.querySelector('#backToList')?.addEventListener('click', () => {
+      this.showList();
+      this.callbacks.onBackToList?.();
+    });
+
+    this.container.querySelector('#reassignBtn')?.addEventListener('click', () => {
+      const email = this.container.querySelector('#reassignEmail').value.trim();
+      if (!email) return;
+      this.callbacks.onReassign?.({ menteeId: this.selectedId, mentorEmail: email });
+    });
+
+    this.container.querySelector('#mentorSignOut')?.addEventListener('click', () => {
+      this.callbacks.onSignOut?.();
+    });
+  }
+
+  setMentees(mentees) {
+    this.mentees = mentees || [];
+    this.renderList();
+  }
+
+  renderList() {
+    const grid = this.container.querySelector('#menteeGrid');
+    grid.innerHTML = '';
+
+    if (!this.mentees.length) {
+      const empty = document.createElement('div');
+      empty.className = 'bp-empty';
+      empty.style.background = 'var(--color-muted)';
+      empty.style.color = 'var(--color-muted-foreground)';
+      empty.style.borderColor = 'var(--color-border)';
+      empty.textContent = 'No mentees yet. Use "Invite mentee" or share the signup link to begin.';
+      grid.appendChild(empty);
+      return;
+    }
+
+    this.mentees.forEach(m => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'mentee-card';
+
+      const h = document.createElement('h3');
+      h.textContent = m.firstName || 'Mentee';
+
+      const em = document.createElement('div');
+      em.className = 'email';
+      em.textContent = m.email || '';
+
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      const pill = (txt, good) => {
+        const s = document.createElement('span');
+        s.className = 'pill' + (good ? ' good' : '');
+        s.textContent = txt;
+        return s;
+      };
+
+      row.appendChild(pill(`${m.daysDone || 0}/40 days`, (m.daysDone || 0) > 0));
+      row.appendChild(pill(`Streak ${m.currentStreak || 0}`, (m.currentStreak || 0) > 0));
+      row.appendChild(pill(`Best ${m.longestStreak || 0}`, false));
+
+      card.appendChild(h);
+      card.appendChild(em);
+      card.appendChild(row);
+
+      card.addEventListener('click', () => this.openDetail(m.menteeId));
+      grid.appendChild(card);
+    });
+  }
+
+  openDetail(id) {
+    this.selectedId = id;
+    this.container.querySelector('#mentorList').hidden = true;
+    this.container.querySelector('#mentorDetail').hidden = false;
+    // Callback will load detail data
+  }
+
+  showList() {
+    this.container.querySelector('#mentorList').hidden = false;
+    this.container.querySelector('#mentorDetail').hidden = true;
+    this.selectedId = null;
+  }
+
+  renderDetail(data) {
+    const m = data.mentee || {};
+    this.container.querySelector('#mdName').textContent = m.firstName || 'Mentee';
+    this.container.querySelector('#mdMeta').textContent = [
+      m.email,
+      m.lastAccessAt ? `Last active ${this.formatDate(m.lastAccessAt)}` : 'Never signed in'
+    ].filter(Boolean).join(' \u00b7 ');
+
+    const p = data.progress || {};
+    const stats = this.container.querySelector('#mdStats');
+    stats.innerHTML = '';
+    [
+      ['Days done', p.completedCount || 0],
+      ['Day streak', p.currentStreak || 0],
+      ['Best streak', p.longestStreak || 0]
+    ].forEach(([label, value]) => {
+      const d = document.createElement('div');
+      d.className = 'stat';
+      d.innerHTML = `<span class="n">${value}</span><span class="l">${label}</span>`;
+      stats.appendChild(d);
+    });
+
+    this.container.querySelector('#reassignEmail').value = m.mentorEmail || '';
+
+    // Render records
+    this.renderRecords(data.responses || [], data.comments || []);
+  }
+
+  renderRecords(responses, comments) {
+    const wrap = this.container.querySelector('#mdRecords');
+    wrap.innerHTML = '';
+
+    const byDay = {};
+    responses.forEach(r => { byDay[r.day] = r; });
+
+    const commentsByDay = {};
+    comments.forEach(c => {
+      (commentsByDay[c.day] = commentsByDay[c.day] || []).push(c);
+    });
+
+    const days = Object.keys(byDay).map(Number).sort((a, b) => a - b);
+
+    if (!days.length) {
+      const empty = document.createElement('div');
+      empty.className = 'bp-empty';
+      empty.style.background = 'var(--color-muted)';
+      empty.style.color = 'var(--color-muted-foreground)';
+      empty.style.borderColor = 'var(--color-border)';
+      empty.textContent = 'This mentee has not saved any reflections yet.';
+      wrap.appendChild(empty);
+      return;
+    }
+
+    days.forEach(day => {
+      const r = byDay[day];
+      const card = document.createElement('div');
+      card.className = 'day-record';
+
+      const h = document.createElement('h3');
+      h.textContent = `Day ${day}`;
+
+      const when = document.createElement('div');
+      when.className = 'when';
+      when.textContent = `Submitted ${this.formatDate(r.submittedAt) || '\u2014'}` +
+        (r.updatedAt && r.updatedAt !== r.submittedAt ? ` \u00b7 edited ${this.formatDate(r.updatedAt)}` : '');
+
+      card.appendChild(h);
+      card.appendChild(when);
+
+      const ans = (k, v) => {
+        if (!v) return;
+        const a = document.createElement('div');
+        a.className = 'ans';
+        a.innerHTML = `<div class="k">${this.escapeHtml(k)}</div><div class="v">${this.escapeHtml(v)}</div>`;
+        card.appendChild(a);
+      };
+
+      ans('What is God saying to me through this?', r.whatIsGodSaying);
+      ans('How can I apply this truth today?', r.howToApply);
+      ans('Step for tomorrow', r.stepTomorrow);
+      ans('Other reflections', r.otherReflections);
+      ans('Remarks', r.remarks);
+
+      const commentsDiv = document.createElement('div');
+      commentsDiv.className = 'comments';
+
+      (commentsByDay[day] || []).forEach(c => {
+        const mc = document.createElement('div');
+        mc.className = 'mc';
+        mc.textContent = `Mentor \u00b7 ${this.formatDate(c.createdAt) || ''}\n${c.comment}`;
+        commentsDiv.appendChild(mc);
+      });
+
+      const add = document.createElement('div');
+      add.className = 'add-comment';
+      const ta = document.createElement('textarea');
+      ta.placeholder = 'Add a mentor comment for this day\u2026';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-primary btn-sm';
+      btn.textContent = 'Add comment';
+      btn.addEventListener('click', () => {
+        const val = ta.value.trim();
+        if (!val) return;
+        btn.disabled = true;
+        this.callbacks.onAddComment?.({ menteeId: this.selectedId, day, comment: val })
+          .finally(() => btn.disabled = false);
+      });
+      add.appendChild(ta);
+      add.appendChild(btn);
+      commentsDiv.appendChild(add);
+
+      card.appendChild(commentsDiv);
+      wrap.appendChild(card);
+    });
+  }
+
+  formatDate(iso) {
+    if (!iso) return '';
+    try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; }
+  }
+
+  escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  setMentorOptions(mentors) {
+    const dl = this.container.querySelector('#mentorOptions');
+    dl.innerHTML = '';
+    (mentors || []).forEach(m => {
+      const o = document.createElement('option');
+      o.value = m.email;
+      o.textContent = m.firstName ? `${m.firstName} (${m.email})` : m.email;
+      dl.appendChild(o);
+    });
+  }
+
+  // Callbacks
+  onInvite(cb) { this.callbacks.onInvite = cb; }
+  onRefresh(cb) { this.callbacks.onRefresh = cb; }
+  onBackToList(cb) { this.callbacks.onBackToList = cb; }
+  onReassign(cb) { this.callbacks.onReassign = cb; }
+  onAddComment(cb) { this.callbacks.onAddComment = cb; }
+  onSignOut(cb) { this.callbacks.onSignOut = cb; }
+}
+
+if (typeof window !== 'undefined' && !window.MentorDashboardComponent) {
+  window.MentorDashboardComponent = MentorDashboardComponent;
+}
+</script>
