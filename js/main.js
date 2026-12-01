@@ -234,7 +234,7 @@ async function handleRestartJourney() {
     if (!res.ok) { toast.show(res.error || 'Could not restart'); return; }
     mstate.restarted = true;
     modal.hide();
-    toast.show('Journey restarted — complete today to start a new streak');
+    toast.show('Journey restarted  –  complete today to start a new streak');
     loadDay(mstate.currentDay || 1);
   } catch (e) {
     toast.show('Could not restart. Please try again.');
@@ -318,7 +318,7 @@ async function handleUrlTokens() {
     document.getElementById('suEmail').value = res.email || '';
     document.getElementById('suEmail').readOnly = true;
     document.getElementById('suPin').focus();
-    toast.show('You\'ve been invited — set your PIN to begin');
+    toast.show('You\'ve been invited  –  set your PIN to begin');
   } else if (loginToken) {
     try { history.replaceState(null, '', location.pathname); } catch {}
     const res = await api.claimLogin(loginToken);

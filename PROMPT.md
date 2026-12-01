@@ -86,11 +86,11 @@ Treat UI quality as a first-class requirement. Use this loop for every screen: *
 - Does each screen have one clear primary action? Is spacing on the 8pt grid? Any hardcoded colors? All states defined? Keyboard + screen-reader pass? Contrast AA? Responsive at 3 widths? Empty/loading/error states designed?
 
 ### 9. Study references (for deeper skill growth)
-- Nielsen Norman Group (nngroup.com) — usability heuristics.
-- Refactoring UI (Wathan & Schoger) — practical visual design rules.
-- Material Design 3 & Apple HIG — component/state patterns.
-- web.dev/learn/design & MDN accessibility — contrast, focus, ARIA.
-- A11Y Project checklist — WCAG quick wins.
+- Nielsen Norman Group (nngroup.com)  –  usability heuristics.
+- Refactoring UI (Wathan & Schoger)  –  practical visual design rules.
+- Material Design 3 & Apple HIG  –  component/state patterns.
+- web.dev/learn/design & MDN accessibility  –  contrast, focus, ARIA.
+- A11Y Project checklist  –  WCAG quick wins.
 
 ### 10. Practice loop
 - After each screen, screenshot it, critique against the checklist, list 3 concrete fixes, apply them. Iterate until no checklist item fails.

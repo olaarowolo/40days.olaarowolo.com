@@ -543,7 +543,7 @@ a:focus-visible {
 
 /* ---------- Footer ---------- */
 .app-footer {
-  margin-top: var(--space-2xl);
+  margin-top: var(--space-4xl);
   background: var(--color-card);
   border-top: 1px solid var(--color-border);
   box-shadow: var(--shadow-sm);
