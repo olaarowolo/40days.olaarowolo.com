@@ -500,10 +500,11 @@ body.drawer-open{overflow:hidden;}
             <div class="field"><label for="pinLoginEmail">Email</label><input type="email" id="pinLoginEmail" placeholder="you@example.com"></div>
             <div class="field"><label for="pinLoginPin">PIN</label><input type="text" id="pinLoginPin" inputmode="numeric" maxlength="6" placeholder="123456"></div>
             <p class="form-err" id="pinLoginErr"></p>
+            <label style="display:flex;align-items:center;gap:8px;margin:0 0 var(--space-sm);font-size:.9rem"><input type="checkbox" id="pinLoginRemember" checked> Keep me signed in for 30 days</label>
             <button type="submit" class="btn btn-primary full">Sign in</button>
           </form>
           <div class="auth-switch">No account yet? <a id="toSignup">Create your account</a></div>
-          <div class="auth-switch" style="margin-top:var(--space-sm)"><a id="toLinkLogin">Or request a login link by email</a></div>
+          <div class="auth-switch" style="margin-top:var(--space-sm)"><a id="toForgotPin">Forgot PIN?</a> &middot; <a id="toLinkLogin">Or request a login link by email</a></div>
         </div>
 
         <!-- Magic-link login (existing fallback) -->
@@ -553,9 +554,10 @@ body.drawer-open{overflow:hidden;}
           <div class="field"><label for="mentorEmail">Mentor email</label><input type="email" id="mentorEmail" placeholder="mentor@example.com"></div>
           <div class="field"><label for="mentorPin">PIN</label><input type="text" id="mentorPin" inputmode="numeric" maxlength="6" placeholder="123456"></div>
           <p class="form-err" id="mentorErr"></p>
+          <label style="display:flex;align-items:center;gap:8px;margin:0 0 var(--space-sm);font-size:.9rem"><input type="checkbox" id="mentorRemember" checked> Keep me signed in for 30 days</label>
           <button type="submit" class="btn btn-primary full">Sign in</button>
         </form>
-        <div class="auth-switch">No PIN set? <a id="toMentorLinkLogin">Request a login link by email</a></div>
+        <div class="auth-switch"><a id="toMentorForgotPin">Forgot PIN?</a> &middot; <a id="toMentorLinkLogin">Request a login link by email</a></div>
         <div id="mentorLinkLogin" hidden>
           <h2>Mentor login link</h2>
           <p class="sub">Enter your mentor email to receive a one-time login link.</p>
@@ -1155,25 +1157,59 @@ body.drawer-open{overflow:hidden;}
       var role = (p.role === "mentor") ? "mentor" : "mentee";
       var email = String(p.email||"").trim().toLowerCase();
       var pin = String(p.pin||"");
+      function localPendingReset(){
+        var raw; try { raw = JSON.parse(localStorage.getItem("pdp.pinreset." + email) || "null"); } catch(e){ raw = null; }
+        if(!raw || !raw.exp || raw.exp < Date.now()){
+          try { localStorage.removeItem("pdp.pinreset." + email); } catch(e){}
+          return null;
+        }
+        return raw;
+      }
+      var pending = localPendingReset();
       var check;
       if(role === "mentor"){
         var m = localMentors()[email];
         if(!m) return Promise.resolve({ok:false,error:"Account not found."});
-        if(!m.pinHash) return Promise.resolve({ok:false,error:"No PIN is set for this mentor account."});
-        if(hashPinLocal(pin, m.salt) !== m.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
-        check = { ok:true, id: m.mentorId, firstName: m.firstName||"", email: email };
+        if(pending){
+          if(hashPinLocal(pin, pending.salt) !== pending.hash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+          m.salt = pending.salt; m.pinHash = pending.hash; writeJSON(LS.mentors, localMentors());
+          try { localStorage.removeItem("pdp.pinreset." + email); } catch(e){}
+          check = { ok:true, id: m.mentorId, firstName: m.firstName||"", email: email, resetPin: true };
+        } else {
+          if(!m.pinHash) return Promise.resolve({ok:false,error:"No PIN is set for this mentor account."});
+          if(hashPinLocal(pin, m.salt) !== m.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+          check = { ok:true, id: m.mentorId, firstName: m.firstName||"", email: email };
+        }
       } else {
         var mentees = localMentees(); var mm = null; var keys = Object.keys(mentees);
         for(var k=0;k<keys.length;k++){ if(String(mentees[keys[k]].email).toLowerCase() === email){ mm = mentees[keys[k]]; break; } }
         if(!mm) return Promise.resolve({ok:false,error:"Account not found."});
-        if(!mm.pinHash) return Promise.resolve({ok:false,error:"No PIN is set for this account. Request a login link instead."});
-        if(hashPinLocal(pin, mm.salt) !== mm.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
-        mm.lastAccessAt = new Date().toISOString(); mentees[mm.email] = mm; writeJSON(LS.mentees, mentees);
-        check = { ok:true, id: mm.menteeId, firstName: mm.firstName||"", email: email };
+        if(pending){
+          if(hashPinLocal(pin, pending.salt) !== pending.hash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+          mm.salt = pending.salt; mm.pinHash = pending.hash; writeJSON(LS.mentees, mentees);
+          try { localStorage.removeItem("pdp.pinreset." + email); } catch(e){}
+          mm.lastAccessAt = new Date().toISOString(); writeJSON(LS.mentees, mentees);
+          check = { ok:true, id: mm.menteeId, firstName: mm.firstName||"", email: email, resetPin: true };
+        } else {
+          if(!mm.pinHash) return Promise.resolve({ok:false,error:"No PIN is set for this account. Request a login link instead."});
+          if(hashPinLocal(pin, mm.salt) !== mm.pinHash) return Promise.resolve({ok:false,error:"Incorrect PIN."});
+          mm.lastAccessAt = new Date().toISOString(); mentees[mm.email] = mm; writeJSON(LS.mentees, mentees);
+          check = { ok:true, id: mm.menteeId, firstName: mm.firstName||"", email: email };
+        }
       }
       if(!check.ok) return Promise.resolve(check);
       var token = localIssue(role, check.id);
-      return Promise.resolve({ok:true, role:role, token:token, firstName:check.firstName, email:email});
+      return Promise.resolve({ok:true, role:role, token:token, firstName:check.firstName, email:email, resetPin:!!check.resetPin});
+    },
+    requestPinReset: function(p){
+      if(hasServer) return callServer("requestPinReset", p);
+      var email = String(p.email||"").trim().toLowerCase();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ok:false,error:"Enter a valid email."});
+      var tempPin = String(Math.floor(100000 + Math.random() * 900000));
+      var salt = "local-" + Date.now().toString(36);
+      var reset = { hash: hashPinLocal(tempPin, salt), salt: salt, exp: Date.now() + 15*60*1000 };
+      try { localStorage.setItem("pdp.pinreset." + email, JSON.stringify(reset)); } catch(e){}
+      return Promise.resolve({ok:true, previewPin: tempPin});
     },
     changePin: function(p){
       if(hasServer) return callServer("changePin", p);
@@ -1582,10 +1618,25 @@ body.drawer-open{overflow:hidden;}
     api.loginWithPin({
       role: isMentor ? "mentor" : "mentee",
       email: $(isMentor ? "mentorEmail" : "pinLoginEmail").value.trim(),
-      pin: $(isMentor ? "mentorPin" : "pinLoginPin").value
+      pin: $(isMentor ? "mentorPin" : "pinLoginPin").value,
+      rememberMe: $(isMentor ? "mentorRemember" : "pinLoginRemember").checked
     }).then(function(res){
       if(!res.ok){ $(errId).style.color = "var(--color-destructive)"; $(errId).textContent = res.error || "Could not sign in."; return; }
+      if(res.resetPin){ toast("Signed in with your temporary PIN \u2014 change it in Settings any time"); }
       if(res.role === "mentor") enterMentor(res); else enterMentee(res);
+    });
+  }
+
+  function doForgotPin(role){
+    var email = $(role === "mentor" ? "mentorEmail" : "pinLoginEmail").value.trim();
+    var errId = role === "mentor" ? "mentorErr" : "pinLoginErr";
+    if(!email){ $(errId).style.color = "var(--color-destructive)"; $(errId).textContent = "Enter your email above first, then tap Forgot PIN."; return; }
+    api.requestPinReset({ email: email, role: role }).then(function(res){
+      if(!res.ok){ $(errId).style.color = "var(--color-destructive)"; $(errId).textContent = res.error || "Could not send reset PIN."; return; }
+      $(errId).style.color = "var(--color-accent)";
+      $(errId).textContent = res.previewPin
+        ? ("Preview: temporary PIN is " + res.previewPin + " (valid 15 minutes)")
+        : (res.message || "If an account exists, a temporary PIN has been emailed (valid 15 minutes).");
     });
   }
 
@@ -1861,31 +1912,44 @@ body.drawer-open{overflow:hidden;}
 
   // ---------- Draft autosave ----------
   function draftMap(){ return readJSON(LS.draft, {}) || {}; }
+  function draftUserMap(){
+    var map = draftMap();
+    var key = (session.email || "anon").toLowerCase();
+    if(!map[key]) map[key] = {};
+    return { key: key, days: map[key], root: map };
+  }
   function saveDraft(){
     if(!session.token || session.role !== "mentee" || mstate.readOnly) return;
-    var map = draftMap();
-    map[mstate.day] = {
+    var d = draftUserMap();
+    d.days[mstate.day] = {
       whatIsGodSaying: $("whatIsGodSaying").value,
       howToApply: $("howToApply").value,
       stepTomorrow: $("stepTomorrow").value,
       otherReflections: $("otherReflections").value,
       savedAt: new Date().toISOString()
     };
-    writeJSON(LS.draft, map);
+    d.root[d.key] = d.days;
+    writeJSON(LS.draft, d.root);
   }
   function clearDraft(){
-    var map = draftMap();
-    if(!map[mstate.day]) return;
-    delete map[mstate.day];
-    writeJSON(LS.draft, map);
+    var d = draftUserMap();
+    if(!d.days[mstate.day]) return;
+    delete d.days[mstate.day];
+    d.root[d.key] = d.days;
+    writeJSON(LS.draft, d.root);
+  }
+  function clearAllDrafts(){
+    var d = draftUserMap();
+    d.root[d.key] = {};
+    writeJSON(LS.draft, d.root);
   }
   function restoreDraft(data){
-    var map = draftMap(); var d = map[mstate.day];
-    if(!d) return data;
-    var hasAny = ["whatIsGodSaying","howToApply","stepTomorrow","otherReflections"].some(function(k){ return d[k] && String(d[k]).trim(); });
+    var d = draftUserMap(); var dr = d.days[mstate.day];
+    if(!dr) return data;
+    var hasAny = ["whatIsGodSaying","howToApply","stepTomorrow","otherReflections"].some(function(k){ return dr[k] && String(dr[k]).trim(); });
     if(!hasAny) return data;
     var merged = Object.assign({}, data);
-    ["whatIsGodSaying","howToApply","stepTomorrow","otherReflections"].forEach(function(k){ if(d[k]) merged[k] = d[k]; });
+    ["whatIsGodSaying","howToApply","stepTomorrow","otherReflections"].forEach(function(k){ if(dr[k]) merged[k] = dr[k]; });
     return merged;
   }
 
@@ -1998,8 +2062,8 @@ body.drawer-open{overflow:hidden;}
       $("daySummary").hidden = true;
       $("reflectionForm").hidden = false;
       var restored = false;
-      var map = draftMap();
-      if(map[mstate.day]) restored = true;
+      var dm = draftUserMap();
+      if(dm.days[mstate.day]) restored = true;
       data = restoreDraft(data);
       $("whatIsGodSaying").value = (data && data.whatIsGodSaying) || "";
       $("howToApply").value = (data && data.howToApply) || "";
@@ -2504,6 +2568,8 @@ body.drawer-open{overflow:hidden;}
 
     $("pinLoginForm").addEventListener("submit", doPinLogin);
     $("mentorPinForm").addEventListener("submit", doPinLogin);
+    $("toForgotPin").addEventListener("click", function(){ doForgotPin("mentee"); });
+    $("toMentorForgotPin").addEventListener("click", function(){ doForgotPin("mentor"); });
     $("signupForm").addEventListener("submit", doSignup);
     $("loginForm").addEventListener("submit", doLogin);
     $("mentorLoginForm").addEventListener("submit", doMentorLogin);
@@ -2588,6 +2654,7 @@ body.drawer-open{overflow:hidden;}
       api.restartJourney().then(function(res){
         if(!res.ok){ toast(res.error || "Could not restart"); return; }
         mstate.restarted = true;
+        clearAllDrafts();
         $("haltModal").hidden = true;
         toast("Journey restarted \u2014 your previous attempt was archived \u2014 complete today to start a new streak");
         loadDay(mstate.currentDay || 0);

@@ -27,8 +27,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    L[Sign in: email + PIN] --> LK0{PINLOCK_<role>_<email><br>lock still active?}
-    LK0 -- yes --> DENY[Rejected: try again after 15 min]
+    L[Sign in: email + PIN<br>+ optional Keep me signed in] --> LK0{PINLOCK_<role>_<email><br>lock still active?}
+    LK0 -- yes --> DENY[Rejected: try again after 15 min<br>or self-recover via Forgot PIN]
     LK0 -- no --> V{PIN check}
     V -- fail --> FC[PINFAIL_<role>_<email> + 1]
     FC --> LC{Failures >= 5?}
@@ -36,12 +36,12 @@ flowchart TD
     LC -- no --> A2[Allow retry]
     LK --> LK0
     V -- pass --> R[Clear PINFAIL_<br>clear PINLOCK_]
-    R --> T[Issue session token<br>6h TTL]
+    R --> T[Issue session token<br>6h TTL, or 30 days with Keep me signed in]
     T --> LS[persistSession:<br>token in localStorage pdp.auth ONLY<br>no URL hash]
     LS --> U[Use app normally]
 
     U --> C[Every server call via callServer]
-    C --> B{Token in REVOKED_TOKENS?<br>Script Properties revocation list}
+    C --> B{Token in REVOKED_TOKENS?<br>Script Properties revocation list<br>expired entries pruned on every check}
     B -- yes --> EX[Rejected: auto sign-out<br>draft stays in localStorage]
     B -- no --> E{Token expired?}
     E -- yes --> EX
@@ -50,22 +50,29 @@ flowchart TD
     SO[Sign out] --> BL[revokeToken_:<br>SHA-256 of token into REVOKED_TOKENS<br>expired entries pruned]
     BL --> CLR[clearSession:<br>remove pdp.auth]
     CLR --> AUTH[Back to auth screen]
+
+    FP[Forgot PIN: email entered] --> RPR[requestPinReset<br>6-digit temporary PIN emailed<br>valid 15 min, stored as pending hash<br>clears any lockout so it is usable]
+    RPR --> SI2[Sign in with temporary PIN]
+    SI2 --> PROM[Pending hash promoted:<br>temp PIN becomes the account PIN<br>pending entry deleted]
+    PROM --> T
 ```
 
 ## Draft autosave and recovery (implemented)
 
 ```mermaid
 flowchart TD
-    TYP[Keystroke in any of the<br>4 reflection textareas] --> SD[saveDraft:<br>pdp.draft day -> answers + savedAt<br>skipped for read-only days]
-    SD --> SAFE[Draft survives reload,<br>session expiry, and sign-out]
+    TYP[Keystroke in any of the<br>4 reflection textareas] --> SD[saveDraft:<br>pdp.draft email -> day -> answers<br>keyed per account, skipped for read-only days]
+    SD --> SAFE[Draft survives reload,<br>session expiry, and sign-out<br>never visible to another account]
 
-    OPEN[Open a fillable day] --> CHK{Draft exists<br>for this day?}
+    OPEN[Open a fillable day] --> CHK{Draft exists<br>for this account + day?}
     CHK -- yes --> RES[restoreDraft merges saved text<br>into server data<br>toast: Draft restored]
     CHK -- no --> FRESH[Empty form from server]
     RES & FRESH --> EDIT[Edit / save as normal]
 
     EDIT --> SV[saveDay succeeds] --> CLR[clearDraft:<br>entry removed from pdp.draft]
     SVX[saveDay fails or<br>session expired mid-save] --> KEEP[Draft kept<br>sign in again and it returns]
+
+    RS[Restart journey] --> WIPE[clearAllDrafts:<br>every draft entry for the account removed<br>new attempt starts with clean forms]
 ```
 
 ## Mentee daily cycle
@@ -141,7 +148,8 @@ flowchart LR
 
 ## Key behaviors
 
-- **Session**: token lives in `localStorage` only (`pdp.auth`) — never in the URL hash, so it can't leak via history or copied links. Sessions expire after 6 hours; any "session expired" response auto-signs-out. Sign-out revokes the token server-side (revocation list in Script Properties), so a copied token is dead after logout.
+- **Session**: token lives in `localStorage` only (`pdp.auth`) — never in the URL hash, so it can't leak via history or copied links. Sessions last 6 hours, or 30 days when "Keep me signed in" is checked at sign-in; any "session expired" response auto-signs-out. Sign-out revokes the token server-side (revocation list in Script Properties), so a copied token is dead after logout.
+- **Forgot PIN**: any user can request a temporary PIN by email (valid 15 min). Signing in with it sets it as the new PIN; the request also clears an active lockout, so a locked-out user is never permanently stuck.
 - **Draft autosave**: while typing a reflection, every keystroke is saved to `localStorage` (`pdp.draft`, per day). If the session expires mid-typing, the draft survives re-auth and is restored into the form with a "Draft restored" toast; it is cleared only after a successful save.
 - **No live updates**: mentor comments, approvals, and progress only refresh when the mentee reloads, navigates, or saves. There is no polling or push.
 - **Email (push channel)**: one-time login links (15 min), invites (7 days), and daily reminders via the 8 AM script trigger.
@@ -179,3 +187,18 @@ Findings from the app review. Status reflects implementation as of this update.
 | 9 | N+1 sheet reads — mentor Messages view calls `getMenteeRecord` per mentee, each scanning the whole Responses sheet | `loadMentorMessages()` | Add a bulk `getMentorActivity` server function that reads Responses once and returns per-mentee summaries | **Fixed** |
 | 10 | Messages sheet is write-only — `notifyMentee` writes to the Messages tab, but the mentee Messages view only renders mentor comments and submissions | `index.html` vs `code.gs` | Add a `getMessages(token)` server function and render the Messages tab in the mentee Messages view (with a read/unread flag) | **Fixed** (messages rendered; per-item read/unread badge not yet shown in UI) |
 | 11 | Mentee re-save could overwrite Q1–Q3 after mentor review | `saveMenteeDay` | Locked: a day with an existing response can never be saved again | **Fixed** |
+
+### Second-pass audit (gaps introduced or exposed by the fixes above)
+
+| # | Gap | Where | Recommendation | Status |
+|---|-----|-------|----------------|--------|
+| 12 | Drafts were keyed only by day, so two mentee accounts on one browser could see each other's unsaved text | `pdp.draft` | Key the draft map by account email, then day | **Fixed** |
+| 13 | Restarting the journey kept the old attempt's draft, which would pre-fill day 0 of the new attempt | `restartBtn` handler | Wipe all of the account's draft entries on restart | **Fixed** |
+| 14 | PIN lockout is per email, so anyone who knows an email can force a 15-min lockout (denial of service) | `recordPinFailure_` | Accepted trade-off; impact reduced because **Forgot PIN** (email reset) clears the lockout, so a locked-out user can always self-recover by email | **Mitigated** |
+| 15 | `REVOKED_TOKENS` Script Property could grow without bound (9KB value cap) | `isTokenRevoked_` | Prune expired entries on every revocation check and write back only when something was pruned | **Fixed** |
+| 16 | Preview only: date-only `startDate` parses as UTC and can shift the local day by one behind UTC | `currentDayFromStartLocal` | Server `currentDay` is the source of truth in production; harmless in preview | Open (cosmetic) |
+
+### PIN reset and remember me (added after the second-pass audit)
+
+- **Forgot PIN (all users)**: entering an email and tapping **Forgot PIN** emails a 6-digit temporary PIN, valid 15 minutes, and clears any active lockout. Signing in with the temporary PIN promotes it to the account's real PIN. The reply is identical whether or not the account exists, so the endpoint cannot be used to probe emails.
+- **Keep me signed in**: the sign-in forms default to a checked "Keep me signed in for 30 days" box. Checked, the session token is issued with a 30-day TTL instead of 6 hours. Sign-out revocation applies to both.

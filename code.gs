@@ -2,7 +2,8 @@
  * 40 Days Purpose Driven Life Tracker  –  Backend (Google Apps Script, V8)
  *
  * Public API (callable via google.script.run):
- *   Auth:      signUp, signIn, requestMagicLink, redeemMagicLink, redeemInvite
+ *   Auth:      signUp, signIn, requestMagicLink, redeemMagicLink, redeemInvite,
+ *              requestPinReset (emails temporary PIN), loginWithPin, changePin
  *   Mentee:    getMyRecord, saveResponse, restartJourney, shareBlackPage, getBlackPage
  *   Mentor:    getMentorDashboard, getMenteeDetail, addComment, reassignMentee,
  *              inviteMentee, listInvites
@@ -17,6 +18,8 @@ var CONFIG = {
   SPREADSHEET_ID_PROP: 'SPREADSHEET_ID',
   PEPPER_PROP: 'AUTH_PEPPER',
   SESSION_TTL_MS: 6 * 60 * 60 * 1000,      // ~6h
+  REMEMBER_TTL_MS: 30 * 24 * 60 * 60 * 1000, // 30 days ("keep me signed in")
+  PINRESET_TTL_MS: 15 * 60 * 1000,         // 15 min (temporary reset PIN)
   MAGIC_TTL_MS: 15 * 60 * 1000,            // 15 min
   INVITE_TTL_MS: 7 * 24 * 60 * 60 * 1000,  // 7 days
   JOURNEY_DAYS: 40,
@@ -223,6 +226,29 @@ function clearPinFailures_(role, email) {
   props.deleteProperty('PINLOCK_' + role + '_' + email);
 }
 
+// ---- Pending PIN reset (temporary PIN emailed to the user) ----
+function pinResetPropKey_(email) {
+  return 'PINRESET_' + String(email || '').toLowerCase();
+}
+
+function getPendingPinReset_(email) {
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty(pinResetPropKey_(email));
+  if (!raw) return null;
+  var reset;
+  try { reset = JSON.parse(raw); } catch (e) { props.deleteProperty(pinResetPropKey_(email)); return null; }
+  if (!reset || !reset.exp || reset.exp < Date.now()) { props.deleteProperty(pinResetPropKey_(email)); return null; }
+  return reset;
+}
+
+function setPendingPinReset_(email, reset) {
+  PropertiesService.getScriptProperties().setProperty(pinResetPropKey_(email), JSON.stringify(reset));
+}
+
+function clearPendingPinReset_(email) {
+  PropertiesService.getScriptProperties().deleteProperty(pinResetPropKey_(email));
+}
+
 function signToken_(payload) {
   var body = Utilities.base64EncodeWebSafe(JSON.stringify(payload));
   var sig = Utilities.computeHmacSha256Signature(body, pepper_());
@@ -245,8 +271,8 @@ function verifyToken_(token) {
   } catch (e) { return null; }
 }
 
-function issueSession_(email, role) {
-  var payload = { email: email, role: role, exp: Date.now() + CONFIG.SESSION_TTL_MS, iat: Date.now() };
+function issueSession_(email, role, ttlMs) {
+  var payload = { email: email, role: role, exp: Date.now() + (ttlMs || CONFIG.SESSION_TTL_MS), iat: Date.now() };
   return signToken_(payload);
 }
 
@@ -269,12 +295,19 @@ function revokeToken_(token) {
 }
 
 function isTokenRevoked_(token) {
-  var raw = PropertiesService.getScriptProperties().getProperty(CONFIG.REVOKED_PROP);
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty(CONFIG.REVOKED_PROP);
   if (!raw) return false;
-  try {
-    var map = JSON.parse(raw);
-    return Object.prototype.hasOwnProperty.call(map, tokenKey_(token));
-  } catch (e) { return false; }
+  var map;
+  try { map = JSON.parse(raw); } catch (e) { return false; }
+  var key = tokenKey_(token);
+  if (!Object.prototype.hasOwnProperty.call(map, key)) return false;
+  // Prune expired entries so the property cannot grow without bound
+  var now = Date.now();
+  var pruned = {};
+  Object.keys(map).forEach(function (k) { if (map[k] > now) pruned[k] = map[k]; });
+  if (Object.keys(pruned).length !== Object.keys(map).length) props.setProperty(CONFIG.REVOKED_PROP, JSON.stringify(pruned));
+  return true;
 }
 
 function requireSession_(token, role) {
@@ -422,6 +455,17 @@ function emailMentorActivity_(mentorEmail, menteeName, day, answers, stats) {
     escapeHtml_(menteeName) + ' submitted day ' + day + '. Days done: ' + (stats ? stats.daysDone : 0) + '/40. Review: ' + link);
 }
 
+function emailPinReset_(to, name, tempPin) {
+  var who = name ? escapeHtml_(name) + ', t' : 'T';
+  var html = emailShell_('Your temporary PIN', 'Use it to sign in',
+    '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">' + who + 'his temporary PIN signs you in and becomes your new PIN.</p>' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;"><tr><td style="padding:14px 28px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:26px;font-weight:700;letter-spacing:6px;color:#B45309;">' + escapeHtml_(tempPin) + '</td></tr></table>' +
+    '<p style="margin:0 0 8px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#475569;line-height:1.6;">It expires in 15 minutes. If you did not request this, ignore this email &ndash; your current PIN still works until you sign in with the temporary one.</p>' +
+    emailButton_(webAppUrl_(), 'Sign in with this PIN') +
+    '<p style="margin:16px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;">After signing in you can change your PIN any time in Settings.</p>');
+  sendEmail_(to, 'Your 40 Days temporary PIN', html, who + 'his temporary PIN signs you in and becomes your new PIN: ' + tempPin + ' (expires in 15 minutes). If you did not request this, ignore this email.');
+}
+
 function emailMessage_(to, fromName, body) {
   var html = emailShell_('New message from ' + escapeHtml_(fromName), '',
     '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;white-space:pre-wrap;">' + escapeHtml_(body) + '</p>' +
@@ -505,7 +549,7 @@ function signUp(name, email, pin, inviteToken, startDate) {
   return { token: issueSession_(email, 'mentee'), mentee: publicMentee_(mentee) };
 }
 
-function signIn(email, pin) {
+function signIn(email, pin, rememberMe) {
   email = String(email || '').trim().toLowerCase();
   var row = findMenteeByEmail_(email);
   var role = 'mentee';
@@ -516,12 +560,21 @@ function signIn(email, pin) {
     record = m; role = 'mentor';
   }
   assertPinNotLocked_(role, email);
+  var ttl = rememberMe ? CONFIG.REMEMBER_TTL_MS : CONFIG.SESSION_TTL_MS;
+  // A pending emailed reset PIN signs in AND becomes the new PIN
+  var reset = getPendingPinReset_(email);
+  if (reset && reset.role === role && verifyPin_(pin, reset.salt, reset.hash)) {
+    updateRow_(role === 'mentor' ? 'Mentors' : 'Mentees', 'Email', email, { PinHash: reset.hash, Salt: reset.salt });
+    clearPendingPinReset_(email);
+    clearPinFailures_(role, email);
+    return { token: issueSession_(email, role, ttl), role: role, name: record.Name, resetPin: true };
+  }
   if (!verifyPin_(pin, record.Salt, record.PinHash)) {
     recordPinFailure_(role, email);
     throw new Error('Invalid credentials.');
   }
   clearPinFailures_(role, email);
-  return { token: issueSession_(email, role), role: role, name: record.Name };
+  return { token: issueSession_(email, role, ttl), role: role, name: record.Name };
 }
 
 function requestMagicLink(email) {
@@ -1062,8 +1115,8 @@ function createMentee(p) {
 function loginWithPin(p) {
   try {
     p = p || {};
-    var r = signIn(p.email, p.pin);
-    return { ok: true, role: r.role, token: r.token, firstName: r.name || '', email: String(p.email || '').trim().toLowerCase() };
+    var r = signIn(p.email, p.pin, p.rememberMe);
+    return { ok: true, role: r.role, token: r.token, firstName: r.name || '', email: String(p.email || '').trim().toLowerCase(), resetPin: !!r.resetPin };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
 
@@ -1117,6 +1170,28 @@ function claimLogin(token) {
     var role = findMentorByEmail_(inv.Email) ? 'mentor' : 'mentee';
     var rec = role === 'mentor' ? findMentorByEmail_(inv.Email) : findMenteeByEmail_(inv.Email);
     return { ok: true, role: role, token: issueSession_(inv.Email, role), email: inv.Email, firstName: rec ? rec.Name : '' };
+  } catch (e) { return { ok: false, error: feErr_(e) }; }
+}
+
+// ---- PIN reset: emails a temporary PIN that becomes the new PIN on first sign-in ----
+function requestPinReset(p) {
+  try {
+    p = p || {};
+    var email = String(p.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: 'Enter a valid email.' };
+    var rec = findMenteeByEmail_(email);
+    var role = 'mentee';
+    if (!rec) { rec = findMentorByEmail_(email); role = 'mentor'; }
+    if (rec) {
+      var tempPin = String(Math.floor(100000 + Math.random() * 900000));
+      var cred = hashPin_(tempPin);
+      setPendingPinReset_(email, { hash: cred.hash, salt: cred.salt, exp: Date.now() + CONFIG.PINRESET_TTL_MS, role: role });
+      // Clear any lockout so the emailed PIN is immediately usable
+      clearPinFailures_(role, email);
+      emailPinReset_(email, rec.Name || '', tempPin);
+    }
+    // Same reply whether or not the account exists, so emails can't be probed
+    return { ok: true, message: 'If an account exists for this email, a temporary PIN has been sent. It expires in 15 minutes and becomes your new PIN when you sign in with it.' };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
 
