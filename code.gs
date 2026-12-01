@@ -196,6 +196,19 @@ function verifyPin_(pin, salt, expectedHash) {
   return hashPin_(pin, salt).hash === expectedHash;
 }
 
+// Parses 'YYYY-MM-DD' as script-timezone midnight. new Date('YYYY-MM-DD')
+// parses as UTC midnight, which in timezones behind UTC lands on the previous
+// local day and shifts the whole day count by one. Other formats fall through
+// to new Date(). Returns null for unparseable input.
+function parseStartDate_(v) {
+  if (v instanceof Date) return v;
+  var s = String(v || '');
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  var d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
 // ---- PIN brute-force lockout (Script Properties, per role+email) ----
 var PIN_MAX_ATTEMPTS = 5;
 var PIN_LOCK_MS = 15 * 60 * 1000;
@@ -208,6 +221,8 @@ function assertPinNotLocked_(role, email) {
   }
 }
 
+// Returns true when this failure triggered a lockout (so the caller can
+// notify the account owner).
 function recordPinFailure_(role, email) {
   var props = PropertiesService.getScriptProperties();
   var key = 'PINFAIL_' + role + '_' + email;
@@ -215,9 +230,10 @@ function recordPinFailure_(role, email) {
   if (count >= PIN_MAX_ATTEMPTS) {
     props.setProperty('PINLOCK_' + role + '_' + email, String(Date.now() + PIN_LOCK_MS));
     props.deleteProperty(key);
-  } else {
-    props.setProperty(key, String(count));
+    return true;
   }
+  props.setProperty(key, String(count));
+  return false;
 }
 
 function clearPinFailures_(role, email) {
@@ -455,6 +471,17 @@ function emailMentorActivity_(mentorEmail, menteeName, day, answers, stats) {
     escapeHtml_(menteeName) + ' submitted day ' + day + '. Days done: ' + (stats ? stats.daysDone : 0) + '/40. Review: ' + link);
 }
 
+// Sent when 5 wrong PIN attempts lock the account, so the owner knows
+// someone is trying to sign in as them and how to recover immediately.
+function emailPinLocked_(to, name) {
+  var who = name ? escapeHtml_(name) + ', s' : 'S';
+  var html = emailShell_('Your account was locked', 'Too many failed PIN attempts',
+    '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">' + who + 'omeone made too many failed sign-in attempts with your email, so the account is locked for 15 minutes.</p>' +
+    '<p style="margin:0 0 8px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#475569;line-height:1.6;">If this was you, wait 15 minutes and try again. If it was not you, secure your account now with <strong style="color:#B45309;">Forgot PIN</strong> on the sign-in screen &ndash; a new temporary PIN will be emailed to you and the lockout is lifted.</p>' +
+    emailButton_(webAppUrl_(), 'Go to sign in'));
+  sendEmail_(to, 'Your 40 Days account was locked (15 min)', html, who + 'omeone made too many failed sign-in attempts with your email, so the account is locked for 15 minutes. If this was not you, use Forgot PIN on the sign-in screen to set a new PIN by email.');
+}
+
 function emailPinReset_(to, name, tempPin) {
   var who = name ? escapeHtml_(name) + ', t' : 'T';
   var html = emailShell_('Your temporary PIN', 'Use it to sign in',
@@ -528,9 +555,9 @@ function signUp(name, email, pin, inviteToken, startDate) {
     var invite = findInvite_(inviteToken);
     if (!invite) throw new Error('Invite invalid or expired.');
     mentorEmail = invite.MentorEmail;
-    if (invite.StartDate) resolvedStart = new Date(invite.StartDate);
+    if (invite.StartDate) resolvedStart = parseStartDate_(invite.StartDate);
   }
-  if (!resolvedStart && startDate) resolvedStart = new Date(startDate);
+  if (!resolvedStart && startDate) resolvedStart = parseStartDate_(startDate);
   if (!resolvedStart) resolvedStart = new Date();
   if (findMentor_(mentorEmail) === null) {
     throw new Error('Assigned mentor not found. Contact your mentor.');
@@ -570,7 +597,8 @@ function signIn(email, pin, rememberMe) {
     return { token: issueSession_(email, role, ttl), role: role, name: record.Name, resetPin: true };
   }
   if (!verifyPin_(pin, record.Salt, record.PinHash)) {
-    recordPinFailure_(role, email);
+    var locked = recordPinFailure_(role, email);
+    if (locked) emailPinLocked_(email, record.Name || '');
     throw new Error('Invalid credentials.');
   }
   clearPinFailures_(role, email);
@@ -785,7 +813,9 @@ function computeStreaks_(mentee, byDay) {
   for (var d = 0; d <= CONFIG.JOURNEY_DAYS; d++) {
     if (byDay[d]) { run++; best = Math.max(best, run); } else { run = 0; }
   }
-  var start = new Date(mentee.StartDate);
+  var start = parseStartDate_(mentee.StartDate);
+  if (!start) start = new Date();
+  start = new Date(start.getFullYear(), start.getMonth(), start.getDate());
   var today = new Date();
   var dayMs = 86400000;
   var current = 0;
@@ -801,7 +831,9 @@ function computeStreaks_(mentee, byDay) {
 }
 
 function isStreakBroken_(mentee, byDay) {
-  var start = new Date(mentee.StartDate);
+  var start = parseStartDate_(mentee.StartDate);
+  if (!start) start = new Date();
+  start = new Date(start.getFullYear(), start.getMonth(), start.getDate());
   var today = new Date();
   var dayMs = 86400000;
   for (var c = 0; c <= CONFIG.JOURNEY_DAYS; c++) {
@@ -816,8 +848,8 @@ function isSameDay_(a, b) {
 }
 
 function currentDayFromStart_(mentee) {
-  var start = mentee.StartDate ? new Date(mentee.StartDate) : new Date();
-  if (isNaN(start.getTime())) start = new Date();
+  var start = parseStartDate_(mentee.StartDate);
+  if (!start) start = new Date();
   // Normalize both dates to script-timezone midnight so the day count is
   // stable regardless of the time-of-day the mentee signed up.
   start = new Date(start.getFullYear(), start.getMonth(), start.getDate());
@@ -921,8 +953,8 @@ function setStartDate_(mentorToken, menteeId, startDate) {
   var s = requireSession_(mentorToken, 'mentor');
   var mentee = readAll_('Mentees').filter(function (m) { return m.MenteeId === menteeId; })[0];
   if (!mentee || String(mentee.MentorEmail||'').toLowerCase() !== String(s.email||'').toLowerCase()) throw new Error('Not authorized.');
-  var parsed = new Date(startDate);
-  if (isNaN(parsed.getTime())) throw new Error('Invalid start date.');
+  var parsed = parseStartDate_(startDate);
+  if (!parsed) throw new Error('Invalid start date.');
   parsed.setHours(0,0,0,0);
   updateRow_('Mentees', 'MenteeId', menteeId, { StartDate: parsed });
   notifyMentee(s.email, mentee.Email, menteeId, 'Your mentor set your journey start date to ' + parsed.toDateString() + '.', true);

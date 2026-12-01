@@ -28,11 +28,11 @@ flowchart TD
 ```mermaid
 flowchart TD
     L[Sign in: email + PIN<br>+ optional Keep me signed in] --> LK0{PINLOCK_<role>_<email><br>lock still active?}
-    LK0 -- yes --> DENY[Rejected: try again after 15 min<br>or self-recover via Forgot PIN]
+    LK0 -- yes --> DENY[Rejected: try again after 15 min<br>owner emailed at lockout<br>or self-recover via Forgot PIN]
     LK0 -- no --> V{PIN check}
     V -- fail --> FC[PINFAIL_<role>_<email> + 1]
     FC --> LC{Failures >= 5?}
-    LC -- yes --> LK[PINLOCK_<role>_<email> = now + 15 min<br>all attempts rejected meanwhile]
+    LC -- yes --> LK[PINLOCK_<role>_<email> = now + 15 min<br>owner notified by email]
     LC -- no --> A2[Allow retry]
     LK --> LK0
     V -- pass --> R[Clear PINFAIL_<br>clear PINLOCK_]
@@ -194,9 +194,9 @@ Findings from the app review. Status reflects implementation as of this update.
 |---|-----|-------|----------------|--------|
 | 12 | Drafts were keyed only by day, so two mentee accounts on one browser could see each other's unsaved text | `pdp.draft` | Key the draft map by account email, then day | **Fixed** |
 | 13 | Restarting the journey kept the old attempt's draft, which would pre-fill day 0 of the new attempt | `restartBtn` handler | Wipe all of the account's draft entries on restart | **Fixed** |
-| 14 | PIN lockout is per email, so anyone who knows an email can force a 15-min lockout (denial of service) | `recordPinFailure_` | Accepted trade-off; impact reduced because **Forgot PIN** (email reset) clears the lockout, so a locked-out user can always self-recover by email | **Mitigated** |
+| 14 | PIN lockout is per email, so anyone who knows an email can force a 15-min lockout (denial of service) | `recordPinFailure_` | Lockout now emails the account owner immediately (via `emailPinLocked_`), so abuse is visible to the victim; the email points to **Forgot PIN**, which lifts the lockout and sets a fresh PIN. Residual risk (repeated lockout attempts, rate-limited to one email per 5 wrong tries and per lockout window) accepted | **Fixed** |
 | 15 | `REVOKED_TOKENS` Script Property could grow without bound (9KB value cap) | `isTokenRevoked_` | Prune expired entries on every revocation check and write back only when something was pruned | **Fixed** |
-| 16 | Preview only: date-only `startDate` parses as UTC and can shift the local day by one behind UTC | `currentDayFromStartLocal` | Server `currentDay` is the source of truth in production; harmless in preview | Open (cosmetic) |
+| 16 | Date-only `startDate` (`YYYY-MM-DD`) parsed as UTC midnight, shifting the day count by one in timezones behind UTC — client preview and server streak/day math | `currentDayFromStart_`, `computeStreaks_`, `isStreakBroken_`, `setStartDate_`, `signUp`, `currentDayFromStartLocal` | Shared parsers that treat `YYYY-MM-DD` as script-timezone midnight (`parseStartDate_` on the server, `parseDateOnlyLocal` in the preview), applied at every parse site | **Fixed** |
 
 ### PIN reset and remember me (added after the second-pass audit)
 
