@@ -1,5 +1,5 @@
 /**
- * 40 Days Purpose Driven Life Tracker — Backend (Google Apps Script, V8)
+ * 40 Days Purpose Driven Life Tracker  –  Backend (Google Apps Script, V8)
  *
  * Public API (callable via google.script.run):
  *   Auth:      signUp, signIn, requestMagicLink, redeemMagicLink, redeemInvite
@@ -23,7 +23,8 @@ var CONFIG = {
   DEFAULT_MENTOR: 'olaarowolo.uk@gmail.com',
   REMINDER_HOUR: 8,
   SENDER_NAME: '40 Days Tracker',
-  TABS: ['Mentees', 'Mentors', 'Responses', 'BlackPage', 'MentorComments', 'Invites', 'BackdateApprovals', 'Messages']
+  REVOKED_PROP: 'REVOKED_TOKENS',
+  TABS: ['Mentees', 'Mentors', 'Responses', 'BlackPage', 'MentorComments', 'Invites', 'BackdateApprovals', 'Messages', 'ResponsesArchive']
 };
 
 var HEADERS = {
@@ -36,6 +37,7 @@ var HEADERS = {
   BackdateApprovals: ['ApprovalId', 'MenteeId', 'MentorEmail', 'Day', 'CreatedAt', 'Used'],
   Messages: ['MessageId', 'FromEmail', 'ToEmail', 'MenteeId', 'Body', 'CreatedAt', 'Read']
 };
+HEADERS.ResponsesArchive = HEADERS.Responses.concat(['AttemptNo', 'ArchivedAt']);
 
 // ----------------------------- SETUP ----------------------------------------
 
@@ -191,6 +193,36 @@ function verifyPin_(pin, salt, expectedHash) {
   return hashPin_(pin, salt).hash === expectedHash;
 }
 
+// ---- PIN brute-force lockout (Script Properties, per role+email) ----
+var PIN_MAX_ATTEMPTS = 5;
+var PIN_LOCK_MS = 15 * 60 * 1000;
+
+function assertPinNotLocked_(role, email) {
+  var lockedUntil = Number(PropertiesService.getScriptProperties().getProperty('PINLOCK_' + role + '_' + email) || 0);
+  if (lockedUntil && Date.now() < lockedUntil) {
+    var mins = Math.ceil((lockedUntil - Date.now()) / 60000);
+    throw new Error('Too many failed attempts. Try again in ' + mins + ' minute(s).');
+  }
+}
+
+function recordPinFailure_(role, email) {
+  var props = PropertiesService.getScriptProperties();
+  var key = 'PINFAIL_' + role + '_' + email;
+  var count = Number(props.getProperty(key) || 0) + 1;
+  if (count >= PIN_MAX_ATTEMPTS) {
+    props.setProperty('PINLOCK_' + role + '_' + email, String(Date.now() + PIN_LOCK_MS));
+    props.deleteProperty(key);
+  } else {
+    props.setProperty(key, String(count));
+  }
+}
+
+function clearPinFailures_(role, email) {
+  var props = PropertiesService.getScriptProperties();
+  props.deleteProperty('PINFAIL_' + role + '_' + email);
+  props.deleteProperty('PINLOCK_' + role + '_' + email);
+}
+
 function signToken_(payload) {
   var body = Utilities.base64EncodeWebSafe(JSON.stringify(payload));
   var sig = Utilities.computeHmacSha256Signature(body, pepper_());
@@ -218,9 +250,37 @@ function issueSession_(email, role) {
   return signToken_(payload);
 }
 
+// ---- Server-side revocation: sign-out truly invalidates the token ----
+function tokenKey_(token) {
+  var hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token), Utilities.Charset.UTF_8);
+  return hex.map(function (b) { return ('0' + (b < 0 ? b + 256 : b).toString(16)).slice(-2); }).join('');
+}
+
+function revokeToken_(token) {
+  var props = PropertiesService.getScriptProperties();
+  var map = {};
+  try { var raw = props.getProperty(CONFIG.REVOKED_PROP); if (raw) map = JSON.parse(raw); } catch (e) { map = {}; }
+  var payload = verifyToken_(token);
+  var now = Date.now();
+  map[tokenKey_(token)] = (payload && payload.exp) ? payload.exp : now + CONFIG.SESSION_TTL_MS;
+  var pruned = {};
+  Object.keys(map).forEach(function (k) { if (map[k] > now) pruned[k] = map[k]; });
+  props.setProperty(CONFIG.REVOKED_PROP, JSON.stringify(pruned));
+}
+
+function isTokenRevoked_(token) {
+  var raw = PropertiesService.getScriptProperties().getProperty(CONFIG.REVOKED_PROP);
+  if (!raw) return false;
+  try {
+    var map = JSON.parse(raw);
+    return Object.prototype.hasOwnProperty.call(map, tokenKey_(token));
+  } catch (e) { return false; }
+}
+
 function requireSession_(token, role) {
   var s = verifyToken_(token);
   if (!s) throw new Error('Session expired or invalid. Please sign in again.');
+  if (isTokenRevoked_(token)) throw new Error('Session expired or invalid. Please sign in again.');
   if (role && s.role !== role) throw new Error('Not authorized for this action.');
   return s;
 }
@@ -241,23 +301,40 @@ function stripHtml_(html) {
   return String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function emailShell_(title, innerHtml) {
+function emailShell_(title, subtitle, innerHtml) {
   return '' +
-    '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f7f5f0;font-family:Arial,sans-serif;color:#1f2933;">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f5f0;padding:24px 0;">' +
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
+    '<body style="margin:0;padding:0;background:#FFFBEB;font-family:\'Nunito Sans\',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0F172A;-webkit-text-size-adjust:100%;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFBEB;padding:24px 16px;">' +
     '<tr><td align="center">' +
-    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #d9d2c5;">' +
-    '<tr><td style="background:#b45309;padding:20px 24px;">' +
-    '<h1 style="margin:0;color:#ffffff;font-size:20px;">' + title + '</h1></td></tr>' +
-    '<tr><td style="padding:24px;">' + innerHtml + '</td></tr>' +
-    '<tr><td style="padding:16px 24px;background:#f7f5f0;color:#52606d;font-size:12px;">' +
-    '40 Days Purpose Driven Life Tracker</td></tr>' +
-    '</table></td></tr></table></body></html>';
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border:1px solid #FAEEE1;border-radius:24px;overflow:hidden;box-shadow:0 6px 12px rgba(180,160,120,0.18),0 -6px 12px rgba(255,255,255,0.9);">' +
+    '<tr><td align="center" style="background:linear-gradient(135deg,#F59E0B,#D97706);padding:32px 24px;">' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:552px;">' +
+    '<tr><td align="center">' +
+    '<h1 style="margin:0;color:#000000;font-family:\'Varela Round\',\'Nunito Sans\',sans-serif;font-size:22px;font-weight:400;letter-spacing:0.2px;">' + title + '</h1>' +
+    (subtitle ? '<p style="margin:6px 0 0;color:#FFFFFF;font-size:14px;font-weight:600;">' + subtitle + '</p>' : '') +
+    '</td></tr>' +
+    '</table>' +
+    '</td></tr>' +
+    '<tr><td style="padding:32px 24px;">' + innerHtml + '</td></tr>' +
+    '<tr><td style="background:#FCF6F0;border-top:1px solid #FAEEE1;padding:24px 24px 16px;">' +
+    '<p style="margin:0;font-family:\'Nunito Sans\',sans-serif;font-size:12px;color:#6D28D9;text-align:center;line-height:1.5;">40 Days Purpose Driven Life Tracker</p>' +
+    '</td></tr>' +
+    '</table>' +
+    '</td></tr>' +
+    '</table>' +
+    '</body></html>';
 }
 
-function emailButton_(href, label) {
-  return '<a href="' + href + '" style="display:inline-block;background:#b45309;color:#ffffff;' +
-    'text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:bold;">' + label + '</a>';
+function emailButton_(href, label, primary) {
+  if (primary !== false) {
+    return '<a href="' + href + '" style="display:inline-block;background:#D97706;color:#000000;' +
+      'text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:15px;font-weight:600;' +
+      'padding:14px 28px;border-radius:14px;border:none;box-shadow:0 4px 6px rgba(217,119,6,0.28);">' + label + '</a>';
+  }
+  return '<a href="' + href + '" style="display:inline-block;background:transparent;color:#D97706;' +
+    'text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;' +
+    'padding:12px 24px;border:2px solid #D97706;border-radius:14px;">' + label + '</a>';
 }
 
 function webAppUrl_() {
@@ -265,17 +342,23 @@ function webAppUrl_() {
 }
 
 function emailLogin_(to, link) {
-  var html = emailShell_('Your login link',
-    '<p style="margin:0 0 16px;">Use the button below to sign in. This link expires in 15 minutes and works once.</p>' +
-    emailButton_(link, 'Sign in now'));
+  var html = emailShell_('Your login link', 'Sign in to your 40 Days tracker',
+    '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">Use the button below to sign in. This link expires in 15 minutes and works once.</p>' +
+    emailButton_(link, 'Sign in now') +
+    '<p style="margin:24px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
+    '<p style="margin:0 0 10px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>' +
+    '<p style="margin:0 0 0;"><a href="https://olaarowolo.com/beyond-success" style="display:inline-block;background:#D97706;color:#000000;text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Join the next cohort</a></p>');
   sendEmail_(to, 'Your 40 Days login link', html,
     'Sign in: ' + link + ' (expires in 15 minutes)');
 }
 
 function emailInvite_(to, name, mentorEmail, link) {
-  var html = emailShell_('You are invited',
-    '<p style="margin:0 0 16px;">Hi ' + name + ', ' + mentorEmail + ' invited you to the 40 Days journey.</p>' +
-    emailButton_(link, 'Accept invite & set PIN'));
+  var html = emailShell_('You are invited', 'Join the 40 Days journey',
+    '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">Hi ' + escapeHtml_(name) + ', <strong style="color:#D97706;">' + escapeHtml_(mentorEmail) + '</strong> invited you to the 40 Days journey.</p>' +
+    emailButton_(link, 'Accept invite & set PIN') +
+    '<p style="margin:24px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
+    '<p style="margin:0 0 10px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>' +
+    '<p style="margin:0 0 0;"><a href="https://olaarowolo.com/beyond-success" style="display:inline-block;background:#D97706;color:#000000;text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Join the next cohort</a></p>');
   sendEmail_(to, 'Invitation to 40 Days Purpose Driven Life', html,
     'Accept invite: ' + link + ' (expires in 7 days)');
 }
@@ -283,32 +366,70 @@ function emailInvite_(to, name, mentorEmail, link) {
 function emailReminder_(to, name, streak, daysDone, link) {
   var tiles = '';
   for (var i = 1; i <= 5; i++) {
-    var color = i <= Math.min(streak, 5) ? '#15803d' : '#d9d2c5';
+    var color = i <= Math.min(streak, 5) ? '#059669' : '#FAEEE1';
     tiles += '<td width="40" height="40" align="center" style="background:' + color +
-      ';color:#ffffff;border-radius:6px;font-weight:bold;">' + i + '</td><td width="8"></td>';
+      ';color:#ffffff;border-radius:8px;font-weight:bold;">' + i + '</td><td width="8"></td>';
   }
-  var html = emailShell_('Day ' + (daysDone + 1) + ' awaits, ' + name,
-    '<p style="margin:0 0 16px;">Current streak: <strong>' + streak + '</strong> days. Days done: ' + daysDone + '/40.</p>' +
+  var html = emailShell_('Day ' + (daysDone + 1) + ' awaits, ' + name, 'Keep your streak going',
+    '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">Current streak: <strong style="color:#059669;">' + streak + '</strong> days. Days done: <strong>' + daysDone + '/40</strong>.</p>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;"><tr>' + tiles + '</tr></table>' +
-    emailButton_(link, 'Continue today'));
+    emailButton_(link, 'Continue today') +
+    '<p style="margin:24px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
+    '<p style="margin:0 0 10px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>' +
+    '<p style="margin:0 0 0;"><a href="https://olaarowolo.com/beyond-success" style="display:inline-block;background:#D97706;color:#000000;text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Join the next cohort</a></p>');
   sendEmail_(to, 'Your daily 40 Days reminder', html,
     'Streak ' + streak + ', days done ' + daysDone + '/40. Continue: ' + link);
 }
 
-function emailMentorActivity_(mentorEmail, menteeName, day) {
+function emailMentorActivity_(mentorEmail, menteeName, day, answers, stats) {
   var link = webAppUrl_();
-  var html = emailShell_('New activity',
-    '<p style="margin:0 0 16px;">' + menteeName + ' submitted day ' + day + '.</p>' +
-    emailButton_(link, 'Review as mentor'));
-  sendEmail_(mentorEmail, 'Mentee activity: ' + menteeName + ' day ' + day, html,
-    menteeName + ' submitted day ' + day + '. Review: ' + link);
+  var q1 = answers && answers.Q1 ? escapeHtml_(String(answers.Q1)).slice(0, 160) : '';
+  var q2 = answers && answers.Q2 ? escapeHtml_(String(answers.Q2)).slice(0, 160) : '';
+  var q3 = answers && answers.Q3 ? escapeHtml_(String(answers.Q3)).slice(0, 160) : '';
+  var other = answers && answers.OtherReflections ? escapeHtml_(String(answers.OtherReflections)).slice(0, 160) : '';
+  var preview = '';
+  if (q1 || q2 || q3 || other) {
+    preview += '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 20px;">';
+    if (q1) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#D97706;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q1 &ndash; What is God saying?</strong><p style="margin:6px 0 0;">' + q1 + '</p></td></tr>'; }
+    if (q2) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#059669;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q2 &ndash; How to apply today?</strong><p style="margin:6px 0 0;">' + q2 + '</p></td></tr>'; }
+    if (q3) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#7C3AED;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q3 &ndash; Step for tomorrow?</strong><p style="margin:6px 0 0;">' + q3 + '</p></td></tr>'; }
+    if (other) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Other reflections</strong><p style="margin:6px 0 0;">' + other + '</p></td></tr>'; }
+    preview += '</table>';
+  }
+  var statsHtml = '';
+  if (stats) {
+    var streakColor = stats.broken ? '#DC2626' : '#059669';
+    statsHtml = '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 24px;">' +
+      '<tr>' +
+      '<td style="width:33.33%;padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;"><p style="margin:0 0 4px;font-size:12px;color:#475569;text-transform:uppercase;letter-spacing:0.5px;">Days done</p><p style="margin:0;font-size:20px;font-weight:700;color:#0F172A;">' + (stats.daysDone || 0) + '/40</p></td>' +
+      '<td style="width:33.33%;padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;"><p style="margin:0 0 4px;font-size:12px;color:#475569;text-transform:uppercase;letter-spacing:0.5px;">Current streak</p><p style="margin:0;font-size:20px;font-weight:700;color:' + streakColor + ';">' + (stats.current || 0) + ' day' + ((stats.current || 0) !== 1 ? 's' : '') + '</p></td>' +
+      '<td style="width:33.33%;padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;"><p style="margin:0 0 4px;font-size:12px;color:#475569;text-transform:uppercase;letter-spacing:0.5px;">Best streak</p><p style="margin:0;font-size:20px;font-weight:700;color:#D97706;">' + (stats.best || 0) + ' day' + ((stats.best || 0) !== 1 ? 's' : '') + '</p></td>' +
+      '</tr>' +
+      '</table>';
+    if (stats.broken) {
+      statsHtml += '<p style="margin:0 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#DC2626;font-weight:600;"><strong style="color:#DC2626;">&hearts; Streak alert:</strong> ' + escapeHtml_(menteeName) + "'s streak appears broken &ndash; consider reaching out to encourage them.</p>";
+    }
+  }
+  var html = emailShell_('New reflection submitted', '' + escapeHtml_(menteeName) + '&rsquo;s Day ' + day,
+    '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;"><strong style="color:#D97706;">' + escapeHtml_(menteeName) + '</strong> submitted their reflection for <strong style="color:#0F172A;">Day ' + day + '</strong>. Review it below and leave a comment.</p>' +
+    statsHtml +
+    preview +
+    emailButton_(link, 'Review as mentor') +
+    '<p style="margin:24px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
+    '<p style="margin:0 0 10px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>' +
+    '<p style="margin:0 0 0;"><a href="https://olaarowolo.com/beyond-success" style="display:inline-block;background:#D97706;color:#000000;text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Join the next cohort</a></p>');
+  sendEmail_(mentorEmail, 'Mentee activity: ' + escapeHtml_(menteeName) + ' day ' + day, html,
+    escapeHtml_(menteeName) + ' submitted day ' + day + '. Days done: ' + (stats ? stats.daysDone : 0) + '/40. Review: ' + link);
 }
 
 function emailMessage_(to, fromName, body) {
-  var html = emailShell_('New message from ' + fromName,
-    '<p style="margin:0 0 16px;white-space:pre-wrap;">' + escapeHtml_(body) + '</p>' +
-    emailButton_(webAppUrl_(), 'Open tracker'));
-  sendEmail_(to, 'New message from ' + fromName, html, fromName + ': ' + body);
+  var html = emailShell_('New message from ' + escapeHtml_(fromName), '',
+    '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;white-space:pre-wrap;">' + escapeHtml_(body) + '</p>' +
+    emailButton_(webAppUrl_(), 'Open tracker') +
+    '<p style="margin:24px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
+    '<p style="margin:0 0 10px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>' +
+    '<p style="margin:0 0 0;"><a href="https://olaarowolo.com/beyond-success" style="display:inline-block;background:#D97706;color:#000000;text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Join the next cohort</a></p>');
+  sendEmail_(to, 'New message from ' + escapeHtml_(fromName), html, escapeHtml_(fromName) + ': ' + body);
 }
 
 function emailWelcome_(to, name, mentorEmail) {
@@ -317,26 +438,35 @@ function emailWelcome_(to, name, mentorEmail) {
   var appUrl = webAppUrl_();
   var ebook = 'https://drive.google.com/uc?export=download&id=1-pre0GELPsrp_YdGkNXZumKLqjW5RycS';
   var inner =
-    '<p style="margin:0 0 16px;">Hi ' + escapeHtml_(name) + ', welcome to the <strong>40 Days Purpose Driven Life</strong> journey. Your private record is ready.</p>' +
-    '<p style="margin:0 0 8px;"><strong>What to download:</strong> the 40 Days ebook (PDF). Read the day&rsquo;s chapter, then come back and reflect.</p>' +
+    '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">Hi ' + escapeHtml_(name) + ', welcome to the <strong style="color:#D97706;">40 Days Purpose Driven Life</strong> journey. Your private record is ready.</p>' +
+    '<p style="margin:0 0 8px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#475569;"><strong style="color:#D97706;">What to download:</strong> the 40 Days ebook (PDF). Read the day&rsquo;s chapter, then come back and reflect.</p>' +
     '<p style="margin:0 0 20px;">' + emailButton_(ebook, 'Download the ebook (PDF)') + '</p>' +
-    '<p style="margin:0 0 8px;"><strong>How to sign in:</strong> open the tracker and sign in with <strong>' + escapeHtml_(to) + '</strong> and the PIN you just created.</p>' +
-    '<p style="margin:0 0 20px;">' + emailButton_(appUrl, 'Open your tracker') + '</p>' +
-    '<p style="margin:0 0 8px;"><strong>Your mentor:</strong> ' + escapeHtml_(mentorName) + ' (' + escapeHtml_(mentorEmail) + '). They will see your reflections and can comment.</p>' +
-    '<div style="margin:0 0 20px;padding:16px 18px;background:#f7f5f0;border:1px solid #e7e0d4;border-radius:10px;">' +
-      '<p style="margin:0 0 8px;font-weight:bold;color:#b45309;">Statement of expectations</p>' +
-      '<ul style="margin:0;padding-left:18px;color:#1f2933;font-size:14px;line-height:1.6;">' +
-        '<li>Set aside about 10&ndash;15 minutes each day for the full 40 days &mdash; consistency matters more than perfection.</li>' +
-        '<li>Answer each day&rsquo;s three questions honestly and in your own words; your record is private to you and your mentor.</li>' +
-        '<li>Keep your PIN safe and never share it. You are responsible for activity under your account.</li>' +
-        '<li>Share on the Black Page only what you are comfortable making visible to the community.</li>' +
-        '<li>Your mentor will review your reflections and may comment &mdash; engage respectfully and act on feedback.</li>' +
-        '<li>If you must break the journey, restart it rather than skipping days silently.</li>' +
-      '</ul>' +
-    '</div>' +
-    '<p style="margin:0;color:#52606d;font-size:13px;">Each day: read the chapter, answer the three reflection questions, save, then share your &ldquo;step for tomorrow&rdquo; on the Black Page.</p>';
-  sendEmail_(to, 'Welcome to 40 Days — your ebook & how to start',
-    emailShell_('Welcome to 40 Days', inner),
+    '<p style="margin:0 0 8px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#475569;"><strong style="color:#D97706;">How to sign in:</strong> open the tracker and sign in with <strong style="color:#0F172A;">' + escapeHtml_(to) + '</strong> and the PIN you just created.</p>' +
+    '<p style="margin:0 0 20px;">' + emailButton_(appUrl, 'Open your tracker', false) + '</p>' +
+    '<p style="margin:0 0 8px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#475569;"><strong style="color:#D97706;">Your mentor:</strong> ' + escapeHtml_(mentorName) + ' (' + escapeHtml_(mentorEmail) + '). They will see your reflections and can comment.</p>' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 20px;">' +
+    '<tr><td style="padding:20px 18px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:14px;">' +
+    '<p style="margin:0 0 8px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
+    '<p style="margin:0 0 10px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">You have walked the 40-day journey. Now take it deeper with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>' +
+    '<p style="margin:0 0 0;"><a href="https://olaarowolo.com/beyond-success" style="display:inline-block;background:#D97706;color:#000000;text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Join the next cohort</a></p>' +
+    '</td></tr>' +
+    '</table>' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 20px;">' +
+    '<tr><td style="padding:20px 18px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:14px;">' +
+    '<p style="margin:0 0 8px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Statement of expectations</p>' +
+    '<ul style="margin:0;padding-left:18px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">' +
+    '<li style="margin-bottom:6px;">Set aside about 10&ndash;15 minutes each day for the full 40 days &ndash; consistency matters more than perfection.</li>' +
+    '<li style="margin-bottom:6px;">Answer each day&rsquo;s three questions honestly and in your own words; your record is private to you and your mentor.</li>' +
+    '<li style="margin-bottom:6px;">Keep your PIN safe and never share it. You are responsible for activity under your account.</li>' +
+    '<li style="margin-bottom:6px;">Share on the Black Page only what you are comfortable making visible to the community.</li>' +
+    '<li style="margin-bottom:6px;">Your mentor will review your reflections and may comment &ndash; engage respectfully and act on feedback.</li>' +
+    '<li>If you must break the journey, restart it rather than skipping days silently.</li>' +
+    '</ul>' +
+    '</td></tr>' +
+    '</table>' +
+    '<p style="margin:0;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#6D28D9;text-align:center;line-height:1.5;">Each day: read the chapter, answer the three reflection questions, save, then share your &ldquo;step for tomorrow&rdquo; on the Black Page.</p>';
+  sendEmail_(to, 'Welcome to 40 Days  –  your ebook & how to start',
+    emailShell_('Welcome to 40 Days', 'Your journey begins now', inner),
     'Welcome ' + name + '. Download the ebook: ' + ebook + ' | Sign in: ' + appUrl + ' (email ' + to + ' + your PIN). Mentor: ' + mentorName + ' (' + mentorEmail + ').');
 }
 
@@ -385,7 +515,12 @@ function signIn(email, pin) {
     if (!m) throw new Error('Invalid credentials.');
     record = m; role = 'mentor';
   }
-  if (!verifyPin_(pin, record.Salt, record.PinHash)) throw new Error('Invalid credentials.');
+  assertPinNotLocked_(role, email);
+  if (!verifyPin_(pin, record.Salt, record.PinHash)) {
+    recordPinFailure_(role, email);
+    throw new Error('Invalid credentials.');
+  }
+  clearPinFailures_(role, email);
   return { token: issueSession_(email, role), role: role, name: record.Name };
 }
 
@@ -517,24 +652,57 @@ function saveResponse(token, day, answers, otherReflections, remarks) {
     payload.SubmittedAt = now_();
     appendRow_('Responses', payload);
   }
-  emailMentorActivity_(mentee.MentorEmail, mentee.Name, day);
   var byDay = {};
   readAll_('Responses').forEach(function (r) { if (r.MenteeId === mentee.MenteeId) byDay[r.Day] = r; });
-  return { ok: true, stats: computeStreaks_(mentee, byDay) };
+  var stats = computeStreaks_(mentee, byDay);
+  emailMentorActivity_(mentee.MentorEmail, mentee.Name, day, payload, stats);
+  return { ok: true, stats: stats };
 }
 
 function restartJourney_(token) {
   var s = requireSession_(token, 'mentee');
   var mentee = findMenteeByEmail_(s.email);
+  archiveResponses_(mentee.MenteeId);
   updateRow_('Mentees', 'MenteeId', mentee.MenteeId, { StartDate: now_() });
+  return { ok: true };
+}
+
+// A mentee's history is never deleted. On restart, every response row is
+// copied to the ResponsesArchive tab (tagged with AttemptNo and ArchivedAt),
+// then removed from the active Responses tab so the new attempt starts clean.
+function archiveResponses_(menteeId) {
+  var responses = readAll_('Responses').filter(function (r) { return String(r.MenteeId) === String(menteeId); });
+  if (!responses.length) return;
+  var ss = ss_();
+  var archive = ss.getSheetByName('ResponsesArchive');
+  if (!archive) {
+    archive = ss.insertSheet('ResponsesArchive');
+    archive.getRange(1, 1, 1, HEADERS.ResponsesArchive.length).setValues([HEADERS.ResponsesArchive]).setFontWeight('bold');
+    archive.setFrozenRows(1);
+  }
+  var attempt = 1;
+  readAll_('ResponsesArchive').forEach(function (r) {
+    if (String(r.MenteeId) === String(menteeId)) {
+      var n = parseInt(r.AttemptNo, 10);
+      if (n >= attempt) attempt = n + 1;
+    }
+  });
+  var archivedAt = now_();
+  var rows = responses.map(function (r) {
+    return HEADERS.ResponsesArchive.map(function (h) {
+      if (h === 'AttemptNo') return attempt;
+      if (h === 'ArchivedAt') return archivedAt;
+      return r[h];
+    });
+  });
+  archive.getRange(archive.getLastRow() + 1, 1, rows.length, HEADERS.ResponsesArchive.length).setValues(rows);
   var sheet = sheet_('Responses');
   var values = sheet.getDataRange().getValues();
   var headers = values[0];
   var idIdx = headers.indexOf('MenteeId');
   for (var i = values.length - 1; i >= 1; i--) {
-    if (values[i][idIdx] === mentee.MenteeId) sheet.deleteRow(i + 1);
+    if (String(values[i][idIdx]) === String(menteeId)) sheet.deleteRow(i + 1);
   }
-  return { ok: true };
 }
 
 function shareBlackPage(token, text, day) {
@@ -595,10 +763,14 @@ function isSameDay_(a, b) {
 }
 
 function currentDayFromStart_(mentee) {
-  var start = new Date(mentee.StartDate || new Date());
+  var start = mentee.StartDate ? new Date(mentee.StartDate) : new Date();
+  if (isNaN(start.getTime())) start = new Date();
+  // Normalize both dates to script-timezone midnight so the day count is
+  // stable regardless of the time-of-day the mentee signed up.
+  start = new Date(start.getFullYear(), start.getMonth(), start.getDate());
   var today = new Date();
-  var dayMs = 86400000;
-  var cd = Math.floor((today.getTime() - start.getTime()) / dayMs);
+  today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var cd = Math.round((today.getTime() - start.getTime()) / 86400000);
   return Math.max(0, Math.min(CONFIG.JOURNEY_DAYS, cd));
 }
 
@@ -948,7 +1120,10 @@ function claimLogin(token) {
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
 
-function signOut() { return { ok: true }; }
+function signOut(token) {
+  try { if (token) revokeToken_(token); } catch (e) {}
+  return { ok: true };
+}
 
 // ---- Mentor invites ----
 function createInvite(p) {
@@ -1026,6 +1201,8 @@ function saveMenteeDay(token, payload) {
     if (!(day >= 0 && day <= CONFIG.JOURNEY_DAYS)) throw new Error('Invalid day.');
     var currentDay = currentDayFromStart_(mentee);
     if (day > currentDay) throw new Error('You can only fill today\'s day (' + currentDay + ').');
+    var existingRows = readAll_('Responses').filter(function (r) { return r.MenteeId === mentee.MenteeId && parseInt(r.Day, 10) === day; });
+    if (existingRows[0]) throw new Error('Day ' + day + ' is already submitted and can no longer be edited.');
     if (day < currentDay) {
       var approvals = readAll_('BackdateApprovals').filter(function (a) {
         return String(a.MenteeId) === String(mentee.MenteeId) && parseInt(a.Day, 10) === day && String(a.Used || '').toLowerCase() !== 'yes';
@@ -1070,6 +1247,55 @@ function restartJourney(token) {
 }
 
 // ---- Mentor data ----
+// Bulk mentor activity: one pass over Responses instead of one read per mentee.
+function getMentorActivity(token) {
+  try {
+    var s = requireSession_(token, 'mentor');
+    var mine = readAll_('Mentees').filter(function (m) {
+      return String(m.MentorEmail || '').toLowerCase() === String(s.email || '').toLowerCase();
+    });
+    var names = {};
+    mine.forEach(function (m) { names[m.MenteeId] = m.Name; });
+    var responses = readAll_('Responses').filter(function (r) {
+      return Object.prototype.hasOwnProperty.call(names, String(r.MenteeId));
+    });
+    return {
+      ok: true,
+      activity: responses.map(function (r) {
+        return {
+          menteeId: r.MenteeId, firstName: names[r.MenteeId], day: parseInt(r.Day, 10),
+          stepTomorrow: r.Q3 || '', submittedAt: iso_(r.SubmittedAt), updatedAt: iso_(r.UpdatedAt)
+        };
+      })
+    };
+  } catch (e) { return { ok: false, error: feErr_(e) }; }
+}
+
+// Inbox for the signed-in user (mentee or mentor): Messages addressed to them.
+// Fetching marks them as read.
+function getMessages(token) {
+  try {
+    var s = requireSession_(token);
+    var msgs = readAll_('Messages').filter(function (m) {
+      return String(m.ToEmail || '').toLowerCase() === String(s.email || '').toLowerCase();
+    });
+    msgs.forEach(function (m) {
+      if (String(m.Read || '').toLowerCase() !== 'yes') {
+        updateRow_('Messages', 'MessageId', m.MessageId, { Read: 'yes' });
+      }
+    });
+    return {
+      ok: true,
+      messages: msgs.map(function (m) {
+        return {
+          id: m.MessageId, from: m.FromEmail, body: m.Body,
+          createdAt: iso_(m.CreatedAt), read: String(m.Read || '').toLowerCase() === 'yes'
+        };
+      }).reverse()
+    };
+  } catch (e) { return { ok: false, error: feErr_(e) }; }
+}
+
 function listMentees(token) {
   try {
     requireSession_(token, 'mentor');
@@ -1158,14 +1384,18 @@ function listMentors(token) {
 }
 
 function buildInfo() {
-  try { return { version: 'v1', mentorCount: readAll_('Mentors').length }; }
-  catch (e) { return { version: 'v1' }; }
+  try {
+    var v = PropertiesService.getScriptProperties().getProperty('APP_VERSION') || 'dev';
+    return { version: v, mentorCount: readAll_('Mentors').length };
+  }
+  catch (e) { return { version: 'dev' }; }
 }
 
 function doGet(e) {
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('40 Days Purpose Driven Life')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    .setSandboxMode(HtmlService.SandboxMode.IFRAME);
 }
 
 function repairMenteeMentorEmails() {

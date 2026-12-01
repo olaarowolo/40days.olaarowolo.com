@@ -3,7 +3,10 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>40 Days Purpose Driven Life Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,29 +23,30 @@
   --color-ring:#D97706;
   --font-heading:"Varela Round",sans-serif; --font-body:"Nunito Sans",sans-serif;
   --space-xs:4px; --space-sm:8px; --space-md:16px; --space-lg:24px;
-  --space-xl:32px; --space-2xl:48px; --space-3xl:64px;
+  --space-xl:32px; --space-2xl:48px; --space-3xl:64px; --space-4xl:96px;
   --shadow-sm:0 1px 2px rgba(0,0,0,.05);
   --shadow-md:0 4px 6px rgba(0,0,0,.1);
   --shadow-lg:0 10px 15px rgba(0,0,0,.1);
   --shadow-xl:0 20px 25px rgba(0,0,0,.15);
-  --radius:16px; --radius-lg:24px;
+  --radius:16px; --radius-lg:24px; --radius-md:12px;
+  --transition-fast:.15s ease; --transition-normal:.25s ease;
   --clay:6px 6px 16px rgba(180,160,120,.28), -6px -6px 16px rgba(255,255,255,.92);
   --clay-sm:3px 3px 8px rgba(180,160,120,.25), -3px -3px 8px rgba(255,255,255,.9);
   --ink:#0F172A; --black-page:#0B1220;
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;overflow-x:hidden;width:100%}
 body{
   font-family:var(--font-body); color:var(--color-foreground);
   background:
     radial-gradient(1200px 600px at 100% -10%, #FFF3D6 0%, transparent 60%),
     radial-gradient(900px 500px at -10% 110%, #E7F6EF 0%, transparent 55%),
     var(--color-background);
-  line-height:1.55; font-size:16px; -webkit-font-smoothing:antialiased; min-height:100vh;
+  line-height:1.55; font-size:16px; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; min-height:100vh;
 }
 h1,h2,h3{font-family:var(--font-heading); font-weight:400; letter-spacing:.2px; margin:0}
 [hidden]{display:none !important}
-.wrap{max-width:1100px; margin:0 auto; padding:var(--space-lg) var(--space-md) var(--space-3xl)}
+.wrap{max-width:100%; margin:0 auto; padding:var(--space-md) var(--space-md) var(--space-3xl)}
 .cursor,.chip,.btn,.daynav button{cursor:pointer}
 
 .topbar{display:flex; align-items:center; justify-content:space-between; gap:var(--space-md); flex-wrap:wrap; margin-bottom:var(--space-xl)}
@@ -57,10 +61,10 @@ h1,h2,h3{font-family:var(--font-heading); font-weight:400; letter-spacing:.2px; 
 .progress-ring .num{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-heading);font-size:1.05rem}
 .progress-ring .num small{display:block;font-family:var(--font-body);font-size:.6rem;color:var(--color-muted-foreground);text-align:center}
 
-.hero{background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-xl);box-shadow:var(--clay);border:1px solid var(--color-border);margin-bottom:var(--space-xl)}
+.hero{background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-md);box-shadow:var(--clay);border:1px solid var(--color-border);margin-bottom:var(--space-lg)}
 .hero .greeting{font-family:var(--font-heading);font-size:1.6rem;margin-bottom:var(--space-sm)}
-.hero .lede{color:var(--color-muted-foreground);max-width:60ch;margin:0 0 var(--space-lg)}
-.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-md)}
+.hero .lede{color:var(--color-muted-foreground);max-width:100%;margin:0 0 var(--space-lg)}
+.qgrid{display:grid;grid-template-columns:1fr;gap:var(--space-md)}
 .qcard{background:var(--color-muted);border-radius:var(--radius);padding:var(--space-md);box-shadow:var(--clay-sm);border:1px solid var(--color-border);display:flex;gap:var(--space-sm)}
 .qcard .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff;box-shadow:var(--shadow-sm)}
 .qcard.q1 .ic{color:var(--color-primary)}
@@ -74,8 +78,8 @@ h1,h2,h3{font-family:var(--font-heading); font-weight:400; letter-spacing:.2px; 
 .hero-actions{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin:-8px 0 var(--space-lg)}
 .hero-actions .btn{text-decoration:none}
 
-.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:var(--space-xl);align-items:start}
-.card{background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-lg);box-shadow:var(--clay);border:1px solid var(--color-border)}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--space-xl);align-items:start}
+.card{background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-md);box-shadow:var(--clay);border:1px solid var(--color-border)}
 .card h2{font-size:1.15rem;margin-bottom:var(--space-md)}
 
 .field{margin-bottom:var(--space-lg)}
@@ -98,6 +102,8 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .btn-primary:hover{opacity:.92;transform:translateY(-1px)}
 .btn-secondary{background:transparent;color:var(--color-foreground);border:2px solid var(--color-primary)}
 .btn-secondary:hover{background:rgba(217,119,6,.08)}
+.btn-outline{background:transparent;color:var(--color-primary);border:2px solid var(--color-primary)}
+.btn-outline:hover{background:rgba(217,119,6,.08)}
 .btn-ghost{background:var(--color-muted);color:var(--color-foreground);border:1px solid var(--color-border)}
 .btn-ghost:hover{background:#fff}
 .btn-sm{padding:8px 14px;font-size:.82rem;min-height:38px}
@@ -106,11 +112,11 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .actions{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin-top:var(--space-md)}
 .actions .spacer{flex:1 1 auto}
 
-.daynav{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.daynav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .daynav button{
   aspect-ratio:1;border-radius:12px;border:1.5px solid var(--color-border);background:var(--color-muted);
   font-family:var(--font-heading);font-size:.85rem;color:var(--color-muted-foreground);
-  transition:transform .15s ease, box-shadow .15s ease, background .15s ease;min-width:44px;min-height:44px;
+  transition:transform .15s ease, box-shadow .15s ease, background .15s ease;min-width:0;min-height:44px;
 }
 .daynav button:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
 .daynav button.done{background:rgba(5,150,105,.14);border-color:var(--color-accent);color:#047857}
@@ -122,7 +128,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .legend{display:flex;gap:var(--space-md);font-size:.75rem;color:var(--color-muted-foreground);margin-top:var(--space-md);flex-wrap:wrap}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .dot{width:12px;height:12px;border-radius:4px;display:inline-block}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-sm);margin:0 0 var(--space-lg)}
+.stats{display:grid;grid-template-columns:1fr;gap:var(--space-sm);margin:0 0 var(--space-lg)}
 .stat{background:var(--color-muted);border:1px solid var(--color-border);border-radius:14px;padding:var(--space-sm) 6px;text-align:center;box-shadow:var(--clay-sm)}
 .stat .n{display:block;font-family:var(--font-heading);font-size:1.4rem;color:var(--color-primary);line-height:1.1}
 .stat .l{display:block;font-size:.68rem;color:var(--color-muted-foreground);margin-top:2px}
@@ -157,26 +163,42 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .mentor-comments .mc{background:#fff;border:1px solid #DCFCE7;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.9rem}
 .mentor-comments .mc .meta{font-size:.72rem;color:var(--color-muted-foreground);margin-bottom:4px}
 
-.blackpage{margin-top:var(--space-xl);background:var(--black-page);color:#E5E7EB;border-radius:var(--radius-lg);padding:var(--space-xl);box-shadow:var(--shadow-xl);position:relative;overflow:hidden}
+/* Completed day: collapsed, view-only summary */
+.day-summary{border:1px solid var(--color-border);border-radius:var(--radius);background:var(--color-muted);box-shadow:var(--clay-sm);margin-bottom:var(--space-md);overflow:hidden}
+.day-summary .ds-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) var(--space-md);cursor:pointer}
+.day-summary .ds-head h3{font-size:.95rem;display:flex;align-items:center;gap:8px}
+.day-summary .ds-head h3 svg{color:var(--color-accent)}
+.day-summary .ds-badge{flex:0 0 auto;font-size:.7rem;color:#047857;background:rgba(5,150,105,.12);border:1px solid #BBF7D0;border-radius:999px;padding:2px 10px}
+.day-summary .ds-body{padding:var(--space-md);border-top:1px dashed var(--color-border)}
+.day-summary .ds-ans{margin-bottom:var(--space-sm)}
+.day-summary .ds-ans .k{font-weight:600;font-size:.85rem}
+.day-summary .ds-ans .v{white-space:pre-wrap;font-size:.9rem;color:var(--color-foreground)}
+.day-summary .ds-comments{margin-top:var(--space-md);border-top:1px dashed var(--color-border);padding-top:var(--space-md)}
+.day-summary .ds-comments .mc{background:#fff;border:1px solid #DCFCE7;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.9rem}
+.day-summary .ds-comments .mc .meta{font-size:.72rem;color:var(--color-muted-foreground);margin-bottom:4px}
+
+.blackpage{margin-top:var(--space-xl);background:var(--black-page);color:#E5E7EB;border-radius:var(--radius-lg);padding:var(--space-md);box-shadow:var(--shadow-xl);position:relative;overflow:hidden}
 .blackpage::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 200px at 80% 0%, rgba(124,58,237,.25), transparent 70%);pointer-events:none}
 .blackpage h2{color:#fff;display:flex;align-items:center;gap:10px;font-size:1.25rem;margin-bottom:4px}
 .blackpage .sub{color:#9CA3AF;font-size:.85rem;margin-bottom:var(--space-lg)}
-.bp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-md)}
+.bp-list{display:grid;grid-template-columns:1fr;gap:var(--space-md)}
 .bp-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);padding:var(--space-md);backdrop-filter:blur(6px)}
 .bp-card .meta{display:flex;justify-content:space-between;font-size:.72rem;color:#9CA3AF;margin-bottom:8px}
 .bp-card blockquote{margin:0;font-size:.95rem;color:#F3F4F6}
 .bp-card .who{color:#F59E0B;font-weight:600}
 .bp-empty{color:#9CA3AF;font-size:.9rem;border:1px dashed rgba(255,255,255,.15);border-radius:var(--radius);padding:var(--space-lg);text-align:center}
 
-.cta{margin-top:var(--space-xl);display:flex;gap:var(--space-lg);align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#FFF7E6,#F0FDF4);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-xl);box-shadow:var(--clay)}
-.cta-ic{flex:0 0 auto;width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--color-secondary),var(--color-primary));color:#fff;display:grid;place-items:center;box-shadow:var(--clay-sm)}
-.cta-body{flex:1 1 320px}
+.cta{margin-top:var(--space-xl);display:flex;flex-direction:column;gap:var(--space-lg);align-items:flex-start;background:linear-gradient(135deg,#FFF7E6,#F0FDF4);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-lg);box-shadow:var(--clay)}
+.cta-ic{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--color-secondary),var(--color-primary));color:#fff;display:grid;place-items:center;box-shadow:var(--clay-sm)}
+.cta-body{width:100%}
 .cta-body h2{font-size:1.25rem;margin-bottom:var(--space-sm)}
-.cta-body p{margin:0 0 var(--space-md);color:var(--color-muted-foreground);max-width:62ch}
+.cta-body p{margin:0 0 var(--space-md);color:var(--color-muted-foreground);max-width:100%}
 
 /* Auth */
-.auth-wrap{min-height:70vh;display:grid;place-items:center;padding:var(--space-lg) 0}
-.auth-card{width:100%;max-width:440px;background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-xl);box-shadow:var(--clay);border:1px solid var(--color-border)}
+.auth-wrap{min-height:70vh;display:grid;place-items:center;padding:var(--space-md) 0}
+.auth-aside{display:none;}
+.auth-layout{width:100%;max-width:980px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:var(--space-xl);align-items:center;}
+.auth-card{width:100%;max-width:340px;justify-self:center;background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-lg);box-shadow:var(--clay);border:1px solid var(--color-border)}
 .auth-card h2{font-size:1.4rem;margin-bottom:4px}
 .auth-card .sub{color:var(--color-muted-foreground);font-size:.85rem;margin-bottom:var(--space-lg)}
 .tabs{display:flex;gap:8px;margin-bottom:var(--space-lg);background:var(--color-muted);padding:6px;border-radius:14px}
@@ -189,7 +211,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 
 /* Mentor */
 .mentor-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-lg)}
-.mentee-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--space-md)}
+.mentee-grid{display:grid;grid-template-columns:1fr;gap:var(--space-md)}
 .mentee-card{background:var(--color-card);border:1px solid var(--color-border);border-radius:var(--radius);padding:var(--space-md);box-shadow:var(--clay-sm);text-align:left;transition:transform .15s ease, box-shadow .15s ease}
 .mentee-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
 .mentee-card h3{font-size:1rem;margin-bottom:2px}
@@ -200,7 +222,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .pill{background:var(--color-muted);border:1px solid var(--color-border);border-radius:999px;padding:2px 10px;color:var(--color-muted-foreground)}
 .pill.good{background:rgba(5,150,105,.12);border-color:#BBF7D0;color:#047857}
 .backlink{display:inline-flex;align-items:center;gap:6px;color:var(--color-primary);font-weight:600;cursor:pointer;margin-bottom:var(--space-md);text-decoration:none}
-.day-record{background:var(--color-card);border:1px solid var(--color-border);border-radius:var(--radius);padding:var(--space-lg);box-shadow:var(--clay-sm);margin-bottom:var(--space-md)}
+.day-record{background:var(--color-card);border:1px solid var(--color-border);border-radius:var(--radius);padding:var(--space-md);box-shadow:var(--clay-sm);margin-bottom:var(--space-md)}
 .day-record h3{font-size:1.05rem;margin-bottom:4px}
 .day-record .when{font-size:.75rem;color:var(--color-muted-foreground);margin-bottom:var(--space-md)}
 .day-record .ans{margin-bottom:var(--space-sm)}
@@ -224,24 +246,21 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .auth-only.visible{display:inline-flex}
 
 .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:60;padding:var(--space-md)}
-.modal{background:#fff;border-radius:var(--radius-lg);padding:var(--space-xl);max-width:440px;width:100%;box-shadow:var(--shadow-xl)}
+.modal{background:#fff;border-radius:var(--radius-lg);padding:var(--space-lg);width:100%;box-shadow:var(--shadow-xl)}
 .modal h2{font-size:1.3rem;margin-bottom:var(--space-sm)}
 .modal p{color:var(--color-muted-foreground);margin:0 0 var(--space-lg)}
 
 .buildtag{position:fixed;right:10px;bottom:8px;font-size:.68rem;color:var(--color-muted-foreground);background:rgba(255,255,255,.7);padding:2px 8px;border-radius:999px;border:1px solid var(--color-border);z-index:40}
 
-@media (max-width:900px){ .layout{grid-template-columns:1fr} .qgrid{grid-template-columns:1fr} }
-@media (max-width:520px){ .daynav{grid-template-columns:repeat(5,1fr)} .hero,.card,.blackpage,.auth-card{padding:var(--space-md)} .progress-ring{width:68px;height:68px} }
-@media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important} }
-/* ===== App shell: header, hamburger, footer, home (mobile-first) ===== */
+/* App shell: header, drawer, footer */
 .app-header{position:sticky;top:0;z-index:120;background:var(--color-card);border-bottom:1px solid var(--color-border);box-shadow:var(--shadow-sm);}
-.header-inner{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) var(--space-md);}
+.header-inner{max-width:100%;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) var(--space-md);}
 .header-inner .brand{display:flex;align-items:center;gap:var(--space-sm);min-width:0;}
 .header-inner .brand .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--color-secondary),var(--color-primary));box-shadow:var(--clay-sm);display:grid;place-items:center;color:#fff;flex:0 0 auto;}
 .header-inner .app-title{font-size:1.05rem;margin:0;line-height:1.1;}
 .header-inner .tagline{margin:0;font-size:.72rem;color:var(--color-muted-foreground);}
 .header-actions{
-  position:fixed;top:0;right:0;height:100vh;height:100dvh;width:min(82vw,320px);
+  position:fixed;top:0;right:0;height:100vh;height:100dvh;width:min(85vw,320px);
   background:var(--color-card);border-left:1px solid var(--color-border);
   box-shadow:var(--shadow-xl);z-index:200;
   display:flex;flex-direction:column;align-items:stretch;gap:var(--space-sm);
@@ -270,7 +289,7 @@ body.drawer-open{overflow:hidden;}
 .nav-toggle[aria-expanded="true"] .bars{background:transparent;}
 .nav-toggle[aria-expanded="true"] .bars::before{top:0;transform:rotate(45deg);}
 .nav-toggle[aria-expanded="true"] .bars::after{top:0;transform:rotate(-45deg);}
-.topbar .brand{display:none;}
+.topbar .brand{display:flex;min-width:0;}
 
 .home-hero{padding:var(--space-xl);}
 .home-greeting{font-family:var(--font-heading);font-size:1.5rem;margin-bottom:var(--space-sm);}
@@ -280,8 +299,8 @@ body.drawer-open{overflow:hidden;}
 .feature h3{margin-bottom:2px;font-size:.95rem;}
 .feature p{margin:0;font-size:.82rem;color:var(--color-muted-foreground);}
 
-.app-footer{margin-top:var(--space-3xl);background:linear-gradient(180deg,#FFF7E6 0%,var(--color-card) 60%);border-top:1px solid var(--color-border);box-shadow:var(--shadow-sm);}
-.footer-inner{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-md);padding:var(--space-xl) var(--space-md);}
+.app-footer{margin-top:var(--space-4xl);background:linear-gradient(180deg,#FFF7E6 0%,var(--color-card) 60%);border-top:1px solid var(--color-border);box-shadow:var(--shadow-sm);}
+.footer-inner{max-width:100%;margin:0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-md);padding:var(--space-xl) var(--space-md);}
 .footer-brand{display:flex;align-items:center;gap:var(--space-sm);min-width:0;}
 .footer-brand .mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--color-secondary),var(--color-primary));box-shadow:var(--clay-sm);display:grid;place-items:center;color:#fff;flex:0 0 auto;}
 .footer-title{font-family:var(--font-heading);font-size:1.05rem;line-height:1.1;}
@@ -290,63 +309,53 @@ body.drawer-open{overflow:hidden;}
 .footer-links a{font-size:.875rem;font-weight:600;padding:8px 12px;border-radius:10px;transition:background var(--transition-fast),color var(--transition-fast);}
 .footer-links a:hover{background:var(--color-muted);color:var(--color-primary);}
 .footer-base{font-size:.75rem;color:var(--color-muted-foreground);padding:var(--space-md);border-top:1px solid var(--color-border);text-align:center;background:rgba(255,255,255,.6);}
-
-@media (min-width:640px){
-  .header-actions{position:static;transform:none;width:auto;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;background:transparent;border:none;box-shadow:none;padding:0;overflow:visible;}
-  .header-actions a{width:auto;}
-  .nav-backdrop{display:none;}
-  .drawer-head{display:none;}
-  .nav-toggle{display:none;}
-  .header-inner{padding:var(--space-md) var(--space-lg);}
-  .header-inner .app-title{font-size:1.2rem;}
-  .feature-grid{grid-template-columns:repeat(3,1fr);}
-  .footer-inner{flex-direction:row;justify-content:space-between;align-items:center;padding:var(--space-lg);}
-}
-/* ===== Auth page ===== */
-.auth-layout{width:100%;max-width:980px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:var(--space-xl);align-items:center;}
-.auth-aside{display:none;}
-.auth-aside .brand{margin-bottom:var(--space-lg);}
-.auth-aside .brand h1{font-size:1.3rem;}
-.auth-aside .brand .mark{width:48px;height:48px;border-radius:16px;}
-.auth-aside-title{font-size:1.6rem;margin-bottom:var(--space-sm);}
-.auth-aside-lede{color:var(--color-muted-foreground);max-width:42ch;margin:0 0 var(--space-lg);}
-.auth-points{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-sm);}
-.auth-points li{display:flex;align-items:center;gap:var(--space-sm);font-size:.9rem;color:var(--color-foreground);}
-.auth-points .dot{width:10px;height:10px;border-radius:50%;background:var(--color-accent);flex:0 0 auto;box-shadow:var(--clay-sm);}
-.auth-card{box-shadow:var(--shadow-lg);}
-.auth-card .tabs{margin-top:0;}
-.expect-box{margin-top:var(--space-lg);padding:var(--space-md);background:var(--color-muted);border:1px solid var(--color-border);border-radius:14px;}
-.expect-title{margin:0 0 var(--space-sm);font-family:var(--font-heading);font-size:.95rem;color:var(--color-primary);}
-.expect-box ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:.82rem;color:var(--color-foreground);line-height:1.5;}
 .footer-grid{display:grid;grid-template-columns:1fr;gap:var(--space-lg);align-items:start;}
 .footer-col{display:grid;gap:6px;}
 .footer-col h4{font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:var(--color-muted-foreground);margin:0 0 var(--space-sm);}
 .footer-col a{font-size:.9rem;font-weight:600;padding:6px 0;border-radius:8px;transition:color var(--transition-fast);}
 .footer-col a:hover{color:var(--color-primary);}
 .footer-desc{margin:var(--space-xs) 0 0;font-size:.85rem;color:var(--color-muted-foreground);max-width:40ch;}
+
+/* Email view */
+.email-card{border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;background:#fff;}
+.email-grid{display:grid;grid-template-columns:1fr;gap:var(--space-lg);}
+.email-stats{grid-template-columns:1fr;}
+
+/* ===================== Desktop enhancements (640px+) ===================== */
 @media (min-width:640px){
+  .wrap{max-width:1100px; padding:var(--space-lg) var(--space-md) var(--space-3xl)}
+  .qgrid{grid-template-columns:repeat(3,1fr)}
+  .hero{padding:var(--space-xl); margin-bottom:var(--space-xl)}
+  .hero .lede{max-width:60ch}
+  .layout{grid-template-columns:1.6fr 1fr}
+  .card{padding:var(--space-lg)}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .bp-list{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .mentee-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .daynav{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .blackpage{padding:var(--space-xl)}
+  .auth-layout{grid-template-columns:1fr;}
+  .auth-card{max-width:440px}
+  .auth-wrap{padding:var(--space-lg) 0}
+  .footer-inner{max-width:1100px}
+  .cta{flex-direction:row; gap:var(--space-lg); align-items:center}
+  .cta-ic{width:56px;height:56px}
+  .cta-body{flex:1 1 320px}
+  .header-actions{position:static;transform:none;width:auto;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;background:transparent;border:none;box-shadow:none;padding:0;overflow:visible;}
+  .header-actions a{width:auto;}
+  .nav-backdrop{display:none;}
+  .drawer-head{display:none;}
+  .nav-toggle{display:none;}
+  .header-inner{max-width:1100px; padding:var(--space-md) var(--space-lg);}
+  .header-inner .app-title{font-size:1.2rem;}
+  .feature-grid{grid-template-columns:repeat(3,1fr);}
+  .footer-inner{flex-direction:row;justify-content:space-between;align-items:center;padding:var(--space-lg);}
   .footer-grid{grid-template-columns:1.4fr 1fr 1fr;gap:var(--space-xl);}
 }
+
 @media (min-width:900px){
   .auth-layout{grid-template-columns:1fr 440px;gap:var(--space-2xl);}
   .auth-aside{display:block;}
-}
-@media (max-width:639px){
-  .wrap{padding:var(--space-md) var(--space-sm) var(--space-2xl);}
-  .hero,.home-hero,.auth-card,.card,.blackpage{padding:var(--space-md);text-align:center;}
-  .hero .lede,.home-lede,.auth-card .sub{margin-left:auto;margin-right:auto;}
-  .hero-actions,.actions{justify-content:center;}
-  .topbar,.mentor-head,.share-row{justify-content:center;text-align:center;}
-  .feature-grid{justify-items:center;text-align:center;}
-  .feature .ic{margin-left:auto;margin-right:auto;}
-  .auth-wrap{padding:var(--space-md) 0;}
-  .auth-card{text-align:center;}
-  .auth-card .tabs{justify-content:center;}
-  .footer-inner{align-items:center;text-align:center;}
-  .footer-links{justify-content:center;}
-  .header-actions a{text-align:center;justify-content:center;}
-  .drawer-head{justify-content:center;}
-  .footer-base{padding:var(--space-sm) var(--space-md);}
 }
 </style>
 </head>
@@ -378,6 +387,7 @@ body.drawer-open{overflow:hidden;}
       <a class="btn btn-ghost btn-sm auth-only" data-nav="messages" href="#messages" hidden>Messages</a>
       <a class="btn btn-ghost btn-sm auth-only" data-nav="blackpage" href="#blackpage" hidden>Black Page</a>
       <a class="btn btn-ghost btn-sm auth-only" data-nav="settings" href="#settings" hidden>Settings</a>
+      <a class="btn btn-ghost btn-sm auth-only" data-nav="email" href="#email" hidden>Email</a>
       <button type="button" class="btn btn-ghost btn-sm auth-only" id="headerSignOut" hidden>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
         Sign out
@@ -465,12 +475,6 @@ body.drawer-open{overflow:hidden;}
   <section id="authView" class="auth-wrap">
     <div class="auth-layout">
       <aside class="auth-aside">
-        <div class="brand">
-          <div class="mark" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
-          </div>
-          <div><h1>40 Days Purpose Driven Life</h1><p>A daily reflection tracker</p></div>
-        </div>
         <h2 class="auth-aside-title">Walk the 40-day journey</h2>
         <p class="auth-aside-lede">A daily purpose-driven devotional. Reflect on each reading, build your streak, and share your &ldquo;step for tomorrow&rdquo; with the community.</p>
         <ul class="auth-points">
@@ -531,11 +535,11 @@ body.drawer-open{overflow:hidden;}
           <div class="expect-box">
             <p class="expect-title">Statement of expectations</p>
             <ul>
-              <li>Set aside ~10&ndash;15 minutes daily for the full 40 days &mdash; consistency over perfection.</li>
+              <li>Set aside ~10&ndash;15 minutes daily for the full 40 days &ndash; consistency over perfection.</li>
               <li>Answer each day&rsquo;s three questions honestly; your record is private to you and your mentor.</li>
               <li>Keep your PIN safe and never share it.</li>
               <li>Share on the Black Page only what you&rsquo;re comfortable making public.</li>
-              <li>Your mentor will review and comment &mdash; engage respectfully and act on feedback.</li>
+              <li>Your mentor will review and comment &ndash; engage respectfully and act on feedback.</li>
             </ul>
           </div>
         </div>
@@ -570,12 +574,6 @@ body.drawer-open{overflow:hidden;}
   <!-- ============ MENTEE VIEW ============ -->
   <div id="menteeView" hidden>
     <header class="topbar">
-      <div class="brand">
-        <div class="mark" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
-        </div>
-        <div><h1>40 Days Purpose Driven Life</h1><p>A daily reflection tracker</p></div>
-      </div>
       <div class="topbar-right">
         <span class="pill good" id="mentorChip" hidden>Mentor</span>
         <span class="whoami" id="whoami"></span>
@@ -592,7 +590,7 @@ body.drawer-open{overflow:hidden;}
 
     <section class="hero">
       <div class="greeting" id="greeting">Dear Friend,</div>
-      <p class="lede">It is another day on this 40-day journey. Ask yourself these questions. Reflecting on them allows the ideas you have read to sink in &mdash; assimilating how they speak to you.</p>
+      <p class="lede">It is another day on this 40-day journey. Ask yourself these questions. Reflecting on them allows the ideas you have read to sink in &ndash; assimilating how they speak to you.</p>
       <div class="hero-actions">
       <a class="btn btn-primary btn-sm" href="https://drive.google.com/uc?export=download&amp;id=1-pre0GELPsrp_YdGkNXZumKLqjW5RycS" target="_blank" rel="noopener noreferrer" data-auth-gate>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
@@ -613,13 +611,23 @@ body.drawer-open{overflow:hidden;}
           <div><h3>What step can I take tomorrow to align more with my purpose?</h3><p>One deliberate step forward.</p></div>
         </div>
       </div>
-      <div class="note"><strong>Double-check the third question</strong> and share it on the black page below. Ensure you do these &mdash; they are what make the reading sink in.</div>
+      <div class="note"><strong>Double-check the third question</strong> and share it on the black page below. Ensure you do these &ndash; they are what make the reading sink in.</div>
     </section>
 
     <div class="layout">
       <section class="card">
-        <h2 id="formTitle">Day 1 &mdash; Your reflection</h2>
+        <h2 id="formTitle">Day 1 &ndash; Your reflection</h2>
         <p class="lastsaved" id="lastSaved"><span class="dotp"></span><span id="lastSavedText">Not saved yet</span></p>
+        <div id="daySummary" class="day-summary" hidden>
+          <div class="ds-head" id="dsToggle" role="button" tabindex="0" aria-expanded="false" aria-controls="dsBody">
+            <h3>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              <span id="dsTitle">Day &ndash; completed</span>
+            </h3>
+            <span class="ds-badge">View only</span>
+          </div>
+          <div class="ds-body" id="dsBody" hidden></div>
+        </div>
         <form id="reflectionForm" autocomplete="off">
           <div class="field">
             <label for="whatIsGodSaying">What is God saying to me through this?</label>
@@ -677,8 +685,8 @@ body.drawer-open{overflow:hidden;}
     <section class="cta">
       <div class="cta-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.9H22l-5.8 4.2 2.2 6.9L12 16.8 5.6 20l2.2-6.9L2 8.9h7.6L12 2Z"/></svg></div>
       <div class="cta-body">
-        <h2>Keep going beyond the 40 days</h2>
-        <p>You have shown up for yourself. Consider signing up for <strong>Beyond Success</strong> and reserve your place in the next cohort &mdash; keep the momentum alive with a community walking the same path.</p>
+        <h2>Keep going beyond 40 days</h2>
+        <p>You have shown up for yourself. Consider signing up for <strong>Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo. Earn a certificate signed by John Maxwell and reserve your place in the next cohort &ndash; keep the momentum alive with a community walking the same path.</p>
         <a class="btn btn-primary" href="https://olaarowolo.com/beyond-success" target="_blank" rel="noopener noreferrer">Sign up for the next cohort
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
@@ -701,9 +709,9 @@ body.drawer-open{overflow:hidden;}
       <h2>Account</h2>
       <p class="sub" id="settingsSub">Your profile and sign-in details.</p>
       <div class="stats" id="settingsStats">
-        <div class="stat"><span class="n" id="settingsName">&mdash;</span><span class="l">Name</span></div>
-        <div class="stat"><span class="n" id="settingsRole">&mdash;</span><span class="l">Role</span></div>
-        <div class="stat"><span class="n" id="settingsEmail">&mdash;</span><span class="l">Email</span></div>
+        <div class="stat"><span class="n" id="settingsName">&ndash;</span><span class="l">Name</span></div>
+        <div class="stat"><span class="n" id="settingsRole">&ndash;</span><span class="l">Role</span></div>
+        <div class="stat"><span class="n" id="settingsEmail">&ndash;</span><span class="l">Email</span></div>
       </div>
     </div>
 
@@ -747,7 +755,6 @@ body.drawer-open{overflow:hidden;}
   <div id="mentorView" hidden>
     <header class="topbar">
       <div class="brand">
-        <div class="mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div>
         <div><h1>Mentor Dashboard</h1><p>Review and comment on mentee records</p></div>
       </div>
       <div class="topbar-right">
@@ -811,6 +818,128 @@ body.drawer-open{overflow:hidden;}
     </div>
   </div>
 
+  <!-- ============ EMAIL VIEW ============ -->
+  <div id="emailView" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div><h1>Email Templates</h1><p>Preview of all system emails</p></div>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-ghost btn-sm" data-nav="home" href="#home">&larr; Back</a>
+      </div>
+    </header>
+
+    <div class="wrap" style="max-width:900px;">
+      <div style="background:#FFF7E6;border:1px dashed #F3D9A4;padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:13px;color:#92400e;">Preview only  –  renders all system email templates. Replace placeholder URLs before production.</div>
+      <div class="email-grid" style="display:grid;grid-template-columns:1fr;gap:var(--space-lg);">
+        <!-- Login Link -->
+        <section class="email-card" style="border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;background:#fff;">
+          <div style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#000;padding:24px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;color:#000000;"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            <h2 style="margin:0;font-family:'Varela Round',sans-serif;font-size:1.4rem;">Your login link</h2>
+            <p style="margin:6px 0 0;font-size:.95rem;font-weight:600;">Sign in to your 40 Days tracker</p>
+          </div>
+          <div style="padding:24px;">
+            <p style="margin:0 0 16px;line-height:1.6;">Use the button below to sign in. This link expires in 15 minutes and works once.</p>
+            <a href="#" class="btn btn-primary btn-sm" style="display:inline-block;">Sign in now</a>
+            <p style="margin:24px 0 0;font-size:.9rem;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>
+            <p style="margin:0 0 12px;font-size:.85rem;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>
+            <a href="https://olaarowolo.com/beyond-success" class="btn btn-outline btn-sm" style="display:inline-block;">Join the next cohort</a>
+          </div>
+        </section>
+
+        <!-- Invite -->
+        <section class="email-card" style="border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;background:#fff;">
+          <div style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#000;padding:24px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;color:#000000;"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            <h2 style="margin:0;font-family:'Varela Round',sans-serif;font-size:1.4rem;">You are invited</h2>
+            <p style="margin:6px 0 0;font-size:.95rem;font-weight:600;">Join the 40 Days journey</p>
+          </div>
+          <div style="padding:24px;">
+            <p style="margin:0 0 16px;line-height:1.6;">Hi Maria, <strong style="color:#D97706;">Pastor John (john.church@example.com)</strong> invited you to the 40 Days journey.</p>
+            <a href="#" class="btn btn-primary btn-sm" style="display:inline-block;">Accept invite &amp; set PIN</a>
+            <p style="margin:24px 0 0;font-size:.9rem;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>
+            <p style="margin:0 0 12px;font-size:.85rem;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>
+            <a href="https://olaarowolo.com/beyond-success" class="btn btn-outline btn-sm" style="display:inline-block;">Join the next cohort</a>
+          </div>
+        </section>
+
+        <!-- Reminder -->
+        <section class="email-card" style="border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;background:#fff;">
+          <div style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#000;padding:24px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;color:#000000;"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            <h2 style="margin:0;font-family:'Varela Round',sans-serif;font-size:1.4rem;">Day 5 awaits, Alex</h2>
+            <p style="margin:6px 0 0;font-size:.95rem;font-weight:600;">Keep your streak going</p>
+          </div>
+          <div style="padding:24px;">
+            <p style="margin:0 0 16px;line-height:1.6;">Current streak: <strong style="color:#059669;">4</strong> days. Days done: <strong>4/40</strong>.</p>
+            <a href="#" class="btn btn-primary btn-sm" style="display:inline-block;">Continue today</a>
+            <p style="margin:24px 0 0;font-size:.9rem;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>
+            <p style="margin:0 0 12px;font-size:.85rem;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>
+            <a href="https://olaarowolo.com/beyond-success" class="btn btn-outline btn-sm" style="display:inline-block;">Join the next cohort</a>
+          </div>
+        </section>
+
+        <!-- Mentor Activity -->
+        <section class="email-card" style="border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;background:#fff;">
+          <div style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#000;padding:24px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;color:#000000;"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            <h2 style="margin:0;font-family:'Varela Round',sans-serif;font-size:1.4rem;">New reflection submitted</h2>
+            <p style="margin:6px 0 0;font-size:.95rem;font-weight:600;">Alex&rsquo;s Day 3</p>
+          </div>
+          <div style="padding:24px;">
+            <p style="margin:0 0 16px;line-height:1.6;"><strong style="color:#D97706;">Alex</strong> submitted their reflection for <strong style="color:#0F172A;">Day 3</strong>. Review it below and leave a comment.</p>
+            <div style="display:grid;gap:12px;margin:0 0 20px;" class="email-stats">
+              <div style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:'Nunito Sans',sans-serif;"><p style="margin:0 0 4px;font-size:12px;color:#475569;text-transform:uppercase;letter-spacing:.5px;">Days done</p><p style="margin:0;font-size:20px;font-weight:700;color:#0F172A;">12/40</p></div>
+              <div style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:'Nunito Sans',sans-serif;"><p style="margin:0 0 4px;font-size:12px;color:#475569;text-transform:uppercase;letter-spacing:.5px;">Current streak</p><p style="margin:0;font-size:20px;font-weight:700;color:#059669;">8 days</p></div>
+              <div style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:'Nunito Sans',sans-serif;"><p style="margin:0 0 4px;font-size:12px;color:#475569;text-transform:uppercase;letter-spacing:.5px;">Best streak</p><p style="margin:0;font-size:20px;font-weight:700;color:#D97706;">12 days</p></div>
+            </div>
+            <a href="#" class="btn btn-primary btn-sm" style="display:inline-block;">Review as mentor</a>
+            <p style="margin:24px 0 0;font-size:.9rem;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>
+            <p style="margin:0 0 12px;font-size:.85rem;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>
+            <a href="https://olaarowolo.com/beyond-success" class="btn btn-outline btn-sm" style="display:inline-block;">Join the next cohort</a>
+          </div>
+        </section>
+
+        <!-- Message -->
+        <section class="email-card" style="border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;background:#fff;">
+          <div style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#000;padding:24px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;color:#000000;"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            <h2 style="margin:0;font-family:'Varela Round',sans-serif;font-size:1.4rem;">New message from Pastor John</h2>
+            <p style="margin:6px 0 0;font-size:.95rem;font-weight:600;"></p>
+          </div>
+          <div style="padding:24px;">
+            <p style="margin:0 0 16px;line-height:1.6;white-space:pre-wrap;">Great reflection on day 3, Alex. I especially appreciated your answer to the third question about your step for tomorrow. Keep going &ndash; you&rsquo;re doing well.</p>
+            <a href="#" class="btn btn-primary btn-sm" style="display:inline-block;">Open tracker</a>
+            <p style="margin:24px 0 0;font-size:.9rem;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>
+            <p style="margin:0 0 12px;font-size:.85rem;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>
+            <a href="https://olaarowolo.com/beyond-success" class="btn btn-outline btn-sm" style="display:inline-block;">Join the next cohort</a>
+          </div>
+        </section>
+
+        <!-- Welcome -->
+        <section class="email-card" style="border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;background:#fff;">
+          <div style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#000;padding:24px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;color:#000000;"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            <h2 style="margin:0;font-family:'Varela Round',sans-serif;font-size:1.4rem;">Welcome to 40 Days</h2>
+            <p style="margin:6px 0 0;font-size:.95rem;font-weight:600;">Your journey begins now</p>
+          </div>
+          <div style="padding:24px;">
+            <p style="margin:0 0 16px;line-height:1.6;">Hi Alex, welcome to the <strong style="color:#D97706;">40 Days Purpose Driven Life</strong> journey. Your private record is ready.</p>
+            <p style="margin:0 0 8px;font-size:.9rem;color:#475569;"><strong style="color:#D97706;">What to download:</strong> the 40 Days ebook (PDF). Read the day&rsquo;s chapter, then come back and reflect.</p>
+            <a href="#" class="btn btn-primary btn-sm" style="display:inline-block;">Download the ebook (PDF)</a>
+            <p style="margin:16px 0 8px;font-size:.9rem;color:#475569;"><strong style="color:#D97706;">How to sign in:</strong> open the tracker and sign in with <strong style="color:#0F172A;">alex@example.com</strong> and the PIN you just created.</p>
+            <a href="#" class="btn btn-outline btn-sm" style="display:inline-block;">Open your tracker</a>
+            <p style="margin:16px 0 8px;font-size:.9rem;color:#475569;"><strong style="color:#D97706;">Your mentor:</strong> Pastor John (john.church@example.com). They will see your reflections and can comment.</p>
+            <p style="margin:24px 0 0;font-size:.9rem;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>
+            <p style="margin:0 0 12px;font-size:.85rem;color:#475569;line-height:1.7;">You have walked the 40-day journey. Now take it deeper with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>
+            <a href="https://olaarowolo.com/beyond-success" class="btn btn-outline btn-sm" style="display:inline-block;">Join the next cohort</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <div class="buildtag" id="buildTag"></div>
@@ -844,11 +973,13 @@ body.drawer-open{overflow:hidden;}
     mentees: "pdp.mentees",
     mentors: "pdp.mentors",
     responses: "pdp.responses",
+    responsesArchive: "pdp.responsesArchive",
     blackpage: "pdp.blackpage",
     comments: "pdp.comments",
     approvals: "pdp.approvals",
     session: "pdp.session",
-    auth: "pdp.auth"
+    auth: "pdp.auth",
+    draft: "pdp.draft"
   };
 
   function readJSON(key, fallback){ try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback; } }
@@ -860,7 +991,9 @@ body.drawer-open{overflow:hidden;}
   function currentDayFromStartLocal(mentee){
     var start = new Date((mentee && mentee.startDate) || (mentee && mentee.createdAt) || new Date());
     var today = new Date(); var dayMs = 86400000;
-    var cd = Math.floor((today.getTime() - start.getTime()) / dayMs);
+    var s0 = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+    var t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    var cd = Math.round((t0 - s0) / dayMs);
     return Math.max(0, Math.min(TOTAL_DAYS, cd));
   }
 
@@ -880,7 +1013,7 @@ body.drawer-open{overflow:hidden;}
       google.script.run.withSuccessHandler(function(res){
         if(res == null) res = { ok:false, error:"Empty response from server." };
         if(res.ok === false && res.error && /session required|session expired/i.test(res.error)){
-          try { toast(res.error); } catch(e){}
+          try { toast(fn === "saveMenteeDay" ? "Session expired \u2014 your draft is saved and will be restored after sign in" : res.error); } catch(e){}
           try { signOut(); } catch(e){}
         }
         resolve(res);
@@ -1091,6 +1224,14 @@ body.drawer-open{overflow:hidden;}
       m.mentorEmail = target; mentees[m.email] = m; writeJSON(LS.mentees, mentees);
       return Promise.resolve({ok:true, mentorEmail:target});
     },
+    setStartDate: function(p){
+      if(hasServer) return callServer("setStartDate", session.token, p);
+      var me = localResolve(session.token); if(!me || me.kind!=="mentor") return Promise.resolve({ok:false,error:"Mentor session required."});
+      var mentees = localMentees(); var m = findMenteeById(p.menteeId);
+      if(!m) return Promise.resolve({ok:false,error:"Mentee not found."});
+      m.startDate = p.startDate || null; mentees[m.email] = m; writeJSON(LS.mentees, mentees);
+      return Promise.resolve({ok:true, startDate:p.startDate});
+    },
     signOut: function(){
       if(hasServer && session.token) return callServer("signOut", session.token);
       try { sessionStorage.removeItem(LS.session); } catch(e){}
@@ -1100,8 +1241,31 @@ body.drawer-open{overflow:hidden;}
     restartJourney: function(){
       if(hasServer) return callServer("restartJourney", session.token);
       var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
-      var mentees = localMentees(); var m = findMenteeById(me.id);
-      if(m){ m.restartedAt = new Date().toISOString(); mentees[m.email] = m; writeJSON(LS.mentees, mentees); }
+      var m = findMenteeById(me.id);
+      if(m){
+        var all = localResponses();
+        var rows = all[me.id] || {};
+        var keys = Object.keys(rows);
+        if(keys.length){
+          var archive = readJSON(LS.responsesArchive, []);
+          var attempt = 1;
+          archive.forEach(function(r){
+            if(String(r.MenteeId) === String(me.id) && parseInt(r.AttemptNo, 10) >= attempt) attempt = parseInt(r.AttemptNo, 10) + 1;
+          });
+          var at = new Date().toISOString();
+          keys.forEach(function(d){
+            var r = Object.assign({}, rows[d]);
+            r.MenteeId = me.id; r.AttemptNo = attempt; r.ArchivedAt = at;
+            archive.push(r);
+          });
+          writeJSON(LS.responsesArchive, archive);
+          delete all[me.id];
+          writeJSON(LS.responses, all);
+        }
+        m.restartedAt = new Date().toISOString();
+        m.startDate = m.restartedAt;
+        var ms = localMentees(); ms[m.email] = m; writeJSON(LS.mentees, ms);
+      }
       return Promise.resolve({ok:true});
     },
     getProgress: function(){
@@ -1119,7 +1283,7 @@ body.drawer-open{overflow:hidden;}
       var mentorRec = mentorEmail ? localMentors()[mentorEmail] : null;
       var mentorName = mentorRec ? (mentorRec.firstName || "") : "";
       var ap = localApprovals(); var approved = [];
-      Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===String(me.id) && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=1&&d<=TOTAL_DAYS) approved.push(d); } }); });
+      Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===String(me.id) && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=0&&d<=TOTAL_DAYS) approved.push(d); } }); });
       return Promise.resolve({ok:true, total:TOTAL_DAYS, completed:completed, completedCount:count, currentDay:current, currentStreak:st.current, longestStreak:st.longest, calendarStreak:cal.current, bestCalendarStreak:cal.longest, lastSubmitDate:cal.lastKey, submittedToday: cal.lastKey===cal.todayKey, streakBroken: cal.broken, firstName:m?m.firstName:"", email:m?m.email:"", mentorEmail:mentorEmail, mentorName:mentorName, approvedBackdates:approved});
     },
     getDay: function(day){
@@ -1145,6 +1309,7 @@ body.drawer-open{overflow:hidden;}
         try { writeJSON(LS.approvals, ap); } catch(e){}
       }
       var all = localResponses(); all[me.id] = all[me.id] || {};
+      if (all[me.id][payload.day]) return Promise.resolve({ok:false,error:"Day " + day + " is already submitted and can no longer be edited."});
       var now = new Date().toISOString();
       var existing = all[me.id][payload.day];
       all[me.id][payload.day] = {
@@ -1198,7 +1363,7 @@ body.drawer-open{overflow:hidden;}
       var lastAt = m.lastAccessAt || lastActivityFromRows(rows);
       var cur = currentDayFromStartLocal(m);
       var ap = localApprovals(); var approved = [];
-      Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===menteeId && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=1&&d<=TOTAL_DAYS) approved.push(d); } }); });
+      Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===menteeId && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=0&&d<=TOTAL_DAYS) approved.push(d); } }); });
       return Promise.resolve({ok:true, mentee:{ menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt }, responses:responses, comments:flat, progress:{ completed:completed, completedCount:Object.keys(completed).length, currentDay:cur, currentStreak:st.current, longestStreak:st.longest, approvedBackdates:approved }});
     },
     addComment: function(payload){
@@ -1227,6 +1392,26 @@ body.drawer-open{overflow:hidden;}
       ap[payload.menteeId].push({ ApprovalId: uuid(), MenteeId: payload.menteeId, MentorEmail: session.email, Day: payload.day, CreatedAt: new Date().toISOString(), Used: 'no' });
       writeJSON(LS.approvals, ap);
       return Promise.resolve({ok:true});
+    },
+    getMentorActivity: function(){
+      if(hasServer) return callServer("getMentorActivity", session.token);
+      var me = localResolve(session.token); if(!me || me.kind!=="mentor") return Promise.resolve({ok:false,error:"Mentor session required."});
+      var mentees = localMentees(); var rows = localResponses();
+      var activity = [];
+      Object.keys(mentees).forEach(function(email){
+        var m = mentees[email];
+        if(String(m.mentorEmail||"olaarowolo.uk@gmail.com").toLowerCase() !== (session.email||"").toLowerCase()) return;
+        var rrows = rows[m.menteeId] || {};
+        Object.keys(rrows).forEach(function(d){
+          var r = rrows[d];
+          activity.push({ menteeId:m.menteeId, firstName:m.firstName, day:Number(d), stepTomorrow:r.stepTomorrow||"", submittedAt:r.submittedAt||null, updatedAt:r.updatedAt||r.submittedAt||null });
+        });
+      });
+      return Promise.resolve({ok:true, activity:activity});
+    },
+    getMessages: function(){
+      if(hasServer) return callServer("getMessages", session.token);
+      return Promise.resolve({ok:true, messages:[]});
     }
   };
 
@@ -1287,6 +1472,7 @@ body.drawer-open{overflow:hidden;}
     if($("messagesView")) $("messagesView").hidden = view !== "messages";
     if($("blackpageView")) $("blackpageView").hidden = view !== "blackpage";
     if($("settingsView")) $("settingsView").hidden = view !== "settings";
+    if($("emailView")) $("emailView").hidden = view !== "email";
     var links = document.querySelectorAll("[data-nav]");
     for(var i=0;i<links.length;i++){
       if(links[i].getAttribute("data-nav") === view) links[i].setAttribute("aria-current","page");
@@ -1339,6 +1525,8 @@ body.drawer-open{overflow:hidden;}
       show("blackpage");
     } else if(view === "settings"){
       show("settings");
+    } else if(view === "email"){
+      show("email");
     } else if(view === "auth"){
       show("auth");
     } else if(view === "home"){
@@ -1449,35 +1637,14 @@ body.drawer-open{overflow:hidden;}
   function persistSession(){
     var data = { token: session.token, role: session.role, email: session.email || "", firstName: session.firstName || "" };
     try { localStorage.setItem(LS.auth, JSON.stringify(data)); } catch(e){}
-    try {
-      var h = "#t=" + encodeURIComponent(data.token) +
-        "&r=" + encodeURIComponent(data.role) +
-        "&e=" + encodeURIComponent(data.email) +
-        "&n=" + encodeURIComponent(data.firstName);
-      history.replaceState(null, "", h);
-    } catch(e){}
   }
   function clearSession(){
     try { localStorage.removeItem(LS.auth); } catch(e){}
     try { sessionStorage.removeItem(LS.session); } catch(e){}
-    try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
-  }
-  function readHashSession(){
-    var h = location.hash || "";
-    if(h.indexOf("#t=") !== 0) return null;
-    var params = {};
-    h.slice(1).split("&").forEach(function(kv){
-      var i = kv.indexOf("=");
-      if(i > 0) params[kv.slice(0,i)] = decodeURIComponent(kv.slice(i+1));
-    });
-    if(!params.t) return null;
-    return { token: params.t, role: params.r, email: params.e || "", firstName: params.n || "" };
   }
   function tryResume(){
-    var raw = readHashSession();
-    if(!raw){
-      try { raw = JSON.parse(localStorage.getItem(LS.auth) || "null"); } catch(e){ raw = null; }
-    }
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(LS.auth) || "null"); } catch(e){ raw = null; }
     if(!raw || !raw.token){ show("auth"); return; }
     session.token = raw.token;
     session.role = raw.role;
@@ -1618,7 +1785,14 @@ body.drawer-open{overflow:hidden;}
         msgs.push({ type:"info", title:"Today's reflection is waiting", body:"Complete today's reading and reflection to keep your streak alive.", when:null });
       }
       var days = Object.keys(p.completed || {}).map(Number).sort(function(a,b){ return a-b; });
-      Promise.all(days.map(function(d){ return api.getDay(d); })).then(function(results){
+      api.getMessages().then(function(mres){
+        if(mres && mres.ok && mres.messages){
+          mres.messages.forEach(function(m){
+            msgs.push({ type:"mentor", title:"Message from mentor", body:m.body, when:m.createdAt });
+          });
+        }
+        return Promise.all(days.map(function(d){ return api.getDay(d); }));
+      }).then(function(results){
         results.forEach(function(r){
           if(r && r.ok && r.comments && r.comments.length){
             r.comments.forEach(function(c){
@@ -1650,17 +1824,15 @@ body.drawer-open{overflow:hidden;}
           when: m.lastAccessAt || null
         });
       });
-      Promise.all(mentees.map(function(m){ return api.getMenteeRecord(m.menteeId); })).then(function(recs){
-        recs.forEach(function(r){
-          if(r && r.ok && r.responses){
-            var who = (r.mentee && r.mentee.firstName) || "A mentee";
-            r.responses.forEach(function(resp){
-              if(resp && resp.submittedAt){
-                msgs.push({ type:"submission", title: who + " submitted Day " + resp.day, body: resp.stepTomorrow ? ("Step for tomorrow: " + resp.stepTomorrow) : "Reflection submitted.", when: resp.updatedAt || resp.submittedAt });
-              }
-            });
-          }
-        });
+      Promise.all([api.getMentorActivity()]).then(function(results){
+        var act = results[0];
+        if(act && act.ok && act.activity){
+          act.activity.forEach(function(a){
+            if(a.submittedAt || a.updatedAt){
+              msgs.push({ type:"submission", title: (a.firstName || "A mentee") + " submitted Day " + a.day, body: a.stepTomorrow ? ("Step for tomorrow: " + a.stepTomorrow) : "Reflection submitted.", when: a.updatedAt || a.submittedAt });
+            }
+          });
+        }
         msgs.sort(byWhenDesc);
         renderMessagesList(msgs.slice(0, 30));
       }).catch(function(){ msgs.sort(byWhenDesc); renderMessagesList(msgs.slice(0,30)); });
@@ -1687,8 +1859,38 @@ body.drawer-open{overflow:hidden;}
     });
   }
 
+  // ---------- Draft autosave ----------
+  function draftMap(){ return readJSON(LS.draft, {}) || {}; }
+  function saveDraft(){
+    if(!session.token || session.role !== "mentee" || mstate.readOnly) return;
+    var map = draftMap();
+    map[mstate.day] = {
+      whatIsGodSaying: $("whatIsGodSaying").value,
+      howToApply: $("howToApply").value,
+      stepTomorrow: $("stepTomorrow").value,
+      otherReflections: $("otherReflections").value,
+      savedAt: new Date().toISOString()
+    };
+    writeJSON(LS.draft, map);
+  }
+  function clearDraft(){
+    var map = draftMap();
+    if(!map[mstate.day]) return;
+    delete map[mstate.day];
+    writeJSON(LS.draft, map);
+  }
+  function restoreDraft(data){
+    var map = draftMap(); var d = map[mstate.day];
+    if(!d) return data;
+    var hasAny = ["whatIsGodSaying","howToApply","stepTomorrow","otherReflections"].some(function(k){ return d[k] && String(d[k]).trim(); });
+    if(!hasAny) return data;
+    var merged = Object.assign({}, data);
+    ["whatIsGodSaying","howToApply","stepTomorrow","otherReflections"].forEach(function(k){ if(d[k]) merged[k] = d[k]; });
+    return merged;
+  }
+
   // ---------- Mentee tracker ----------
-  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false };
+  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false, readOnly:false };
 
   function renderRing(){
     var done = Object.keys(mstate.completed).length;
@@ -1725,7 +1927,7 @@ body.drawer-open{overflow:hidden;}
     for(let d=0; d<=TOTAL_DAYS; d++){
       var b = document.createElement("button");
       b.type = "button"; b.textContent = d; b.setAttribute("role","tab");
-      b.setAttribute("title", d === current ? "Today — fill now" : (d < current ? "Backdate — needs mentor approval" : "Not yet available"));
+      b.setAttribute("title", completed[d] ? "Completed \u2014 view only" : (d === current ? "Today  –  fill now" : (d < current ? "Backdate  –  needs mentor approval" : "Not yet available")));
       if(completed[d]) b.classList.add("done");
       else if(d === current) b.classList.add("current");
       else if(d < current && !approved[d]) b.classList.add("locked");
@@ -1784,14 +1986,59 @@ body.drawer-open{overflow:hidden;}
     });
   }
   function fillForm(data){
-    $("whatIsGodSaying").value = (data && data.whatIsGodSaying) || "";
-    $("howToApply").value = (data && data.howToApply) || "";
-    $("stepTomorrow").value = (data && data.stepTomorrow) || "";
-    $("otherReflections").value = (data && data.otherReflections) || "";
+    var hasResponse = !!(data && data.hasResponse);
+    mstate.readOnly = hasResponse;
     $("formTitle").textContent = "Day " + mstate.day + " \u2014 Your reflection";
     mstate.lastSaved = (data && (data.submittedAt || data.updatedAt)) || null;
     renderLastSaved();
-    renderMentorComments(data && data.comments);
+    if(hasResponse){
+      $("reflectionForm").hidden = true;
+      renderDaySummary(data);
+    } else {
+      $("daySummary").hidden = true;
+      $("reflectionForm").hidden = false;
+      var restored = false;
+      var map = draftMap();
+      if(map[mstate.day]) restored = true;
+      data = restoreDraft(data);
+      $("whatIsGodSaying").value = (data && data.whatIsGodSaying) || "";
+      $("howToApply").value = (data && data.howToApply) || "";
+      $("stepTomorrow").value = (data && data.stepTomorrow) || "";
+      $("otherReflections").value = (data && data.otherReflections) || "";
+      if(restored){ toast("Draft restored"); saveDraft(); }
+      renderMentorComments(data && data.comments);
+    }
+  }
+  function renderDaySummary(data){
+    var body = $("dsBody");
+    body.innerHTML = "";
+    function ans(k, v){
+      if(!v) return;
+      var a = document.createElement("div"); a.className = "ds-ans";
+      var kk = document.createElement("div"); kk.className = "k"; kk.textContent = k;
+      var vv = document.createElement("div"); vv.className = "v"; vv.textContent = v;
+      a.appendChild(kk); a.appendChild(vv); body.appendChild(a);
+    }
+    ans("What is God saying to me through this?", data && data.whatIsGodSaying);
+    ans("How can I apply this truth today?", data && data.howToApply);
+    ans("Step for tomorrow", data && data.stepTomorrow);
+    ans("Other reflections", data && data.otherReflections);
+    var cs = (data && data.comments) || [];
+    if(cs.length){
+      var box = document.createElement("div"); box.className = "ds-comments";
+      cs.forEach(function(c){
+        var d = document.createElement("div"); d.className = "mc";
+        var meta = document.createElement("div"); meta.className = "meta";
+        meta.textContent = "Mentor \u00b7 " + (formatDateTime(c.createdAt) || "");
+        var txt = document.createElement("div"); txt.textContent = c.comment;
+        d.appendChild(meta); d.appendChild(txt); box.appendChild(d);
+      });
+      body.appendChild(box);
+    }
+    $("dsTitle").textContent = "Day " + mstate.day + " \u2014 completed";
+    body.hidden = true;
+    $("dsToggle").setAttribute("aria-expanded","false");
+    $("daySummary").hidden = false;
   }
   function collect(){
     return {
@@ -1807,9 +2054,15 @@ body.drawer-open{overflow:hidden;}
     renderDaynav();
     api.getDay(mstate.day).then(function(res){
       if(!res.ok){ toast(res.error || "Could not load day"); return; }
-      var data = res.response ? Object.assign({ comments: res.comments }, res.response) : { comments: res.comments };
+      var data = res.response ? Object.assign({ comments: res.comments, hasResponse: true }, res.response) : { comments: res.comments, hasResponse: false };
       fillForm(data);
     });
+  }
+  function firstOpenDayFromState(){
+    var completed = mstate.completed || {};
+    var limit = Math.min(mstate.currentDay || 0, TOTAL_DAYS);
+    for(var d=0; d<=limit; d++){ if(!completed[d]) return d; }
+    return limit;
   }
   function updateHomeStatsFromState(){
     if(!$("homeStatA")) return;
@@ -1821,6 +2074,7 @@ body.drawer-open{overflow:hidden;}
     var payload = collect();
     var day = parseInt(payload.day, 10);
     var current = mstate.currentDay || 0;
+    if(mstate.readOnly){ toast("Day " + mstate.day + " is completed and locked."); return; }
     if (day < 0 || day > TOTAL_DAYS){ toast("Invalid day."); $("saveBtn").disabled = false; return; }
     if (day > current){ toast("You can only fill today's day (" + current + ")."); $("saveBtn").disabled = false; return; }
     if (day < current){
@@ -1830,28 +2084,35 @@ body.drawer-open{overflow:hidden;}
     $("saveBtn").disabled = true;
     api.saveDay(payload).then(function(res){
       if(!res || !res.ok){ toast((res && res.error) || "Could not save"); $("saveBtn").disabled = false; return; }
+      clearDraft();
       mstate.completed[payload.day] = true;
-      if(day < current){ mstate.approvedBackdates = (mstate.approvedBackdates||[]).filter(function(d){ return d!==day; });
-        api.getProgress().then(function(p2){
-          if(p2.ok){
-            mstate.completed = p2.completed || {};
-            mstate.currentDay = p2.currentDay || 0;
-            mstate.approvedBackdates = p2.approvedBackdates || [];
-            if(p2.streakBroken && !mstate.restarted){
-              var fp = $("fillPrevBtn"); var prevDay = Math.max(0, (p2.currentDay || 0) - 1);
-              if(!mstate.completed[prevDay] && (mstate.approvedBackdates||[]).indexOf(prevDay) >= 0){
-                fp.hidden = false; fp.setAttribute("data-day", prevDay);
-              } else { fp.hidden = true; }
-            }
+      if(day < current){ mstate.approvedBackdates = (mstate.approvedBackdates||[]).filter(function(d){ return d!==day; }); }
+      var finish = function(){
+        mstate.lastSaved = res.updatedAt || new Date().toISOString();
+        renderRing(); renderDaynav(); renderLastSaved(); updateHomeStatsFromState();
+        var next = firstOpenDayFromState();
+        if(next > payload.day && !mstate.completed[next]){
+          toast("Day " + payload.day + " saved \u2014 moving to Day " + next);
+          loadDay(next);
+        } else {
+          toast("Day " + payload.day + " saved" + (day >= current ? " \u2014 the next day unlocks tomorrow" : ""));
+          loadDay(payload.day);
+        }
+      };
+      api.getProgress().then(function(p2){
+        if(p2.ok){
+          mstate.completed = p2.completed || {};
+          mstate.currentDay = p2.currentDay || 0;
+          mstate.approvedBackdates = p2.approvedBackdates || [];
+          if(p2.streakBroken && !mstate.restarted){
+            var fp = $("fillPrevBtn"); var prevDay = Math.max(0, (p2.currentDay || 0) - 1);
+            if(!mstate.completed[prevDay] && (mstate.approvedBackdates||[]).indexOf(prevDay) >= 0){
+              fp.hidden = false; fp.setAttribute("data-day", prevDay);
+            } else { fp.hidden = true; }
           }
-          renderRing(); renderDaynav(); renderLastSaved(); updateHomeStatsFromState();
-          toast("Day " + payload.day + " saved");
-        }).catch(function(){ renderRing(); renderDaynav(); renderLastSaved(); updateHomeStatsFromState(); toast("Day " + payload.day + " saved"); });
-        return;
-      }
-      mstate.lastSaved = res.updatedAt || new Date().toISOString();
-      renderRing(); renderDaynav(); renderLastSaved(); updateHomeStatsFromState();
-      toast("Day " + payload.day + " saved");
+        }
+        finish();
+      }).catch(finish);
     }).catch(function(){ toast("Could not save. Please try again."); })
       .then(function(){ $("saveBtn").disabled = false; });
   }
@@ -1904,7 +2165,7 @@ body.drawer-open{overflow:hidden;}
           fp.hidden = true;
         }
       }
-      loadDay(p.currentDay || 0);
+      loadDay(firstOpenDayFromState());
     }).catch(function(){ loadDay(1); });
   }
 
@@ -2263,9 +2524,23 @@ body.drawer-open{overflow:hidden;}
     }
 
     $("reflectionForm").addEventListener("submit", function(e){ e.preventDefault(); save(); });
+    ["whatIsGodSaying","howToApply","stepTomorrow","otherReflections"].forEach(function(id){
+      $(id).addEventListener("input", function(){ saveDraft(); });
+    });
     $("shareBtn").addEventListener("click", share);
     $("prevDay").addEventListener("click", function(){ loadDay(mstate.day - 1); });
     $("nextDay").addEventListener("click", function(){ loadDay(mstate.day + 1); });
+
+    var dsToggle = $("dsToggle");
+    if(dsToggle){
+      var flipSummary = function(){
+        var body = $("dsBody");
+        body.hidden = !body.hidden;
+        dsToggle.setAttribute("aria-expanded", body.hidden ? "false" : "true");
+      };
+      dsToggle.addEventListener("click", flipSummary);
+      dsToggle.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); flipSummary(); } });
+    }
 
     $("refreshMentees").addEventListener("click", loadMenteeList);
     $("backToList").addEventListener("click", loadMenteeList);
@@ -2314,7 +2589,7 @@ body.drawer-open{overflow:hidden;}
         if(!res.ok){ toast(res.error || "Could not restart"); return; }
         mstate.restarted = true;
         $("haltModal").hidden = true;
-        toast("Journey restarted \u2014 complete today to start a new streak");
+        toast("Journey restarted \u2014 your previous attempt was archived \u2014 complete today to start a new streak");
         loadDay(mstate.currentDay || 0);
       });
     });
@@ -2372,7 +2647,7 @@ body.drawer-open{overflow:hidden;}
         <div>
           <div class="footer-title">40 Days Purpose Driven Life</div>
           <p class="tagline">A daily reflection tracker</p>
-          <p class="footer-desc">Read, reflect, and share your step for tomorrow &mdash; one day at a time.</p>
+          <p class="footer-desc">Read, reflect, and share your step for tomorrow &ndash; one day at a time.</p>
         </div>
       </div>
       <nav class="footer-col" aria-label="Explore">
@@ -2396,4 +2671,4 @@ body.drawer-open{overflow:hidden;}
     <div class="footer-base">&copy; 2026 40 Days Purpose Driven Life &middot; Built for the 40-day journey</div>
   </footer>
 </body>
-</html>
+</html> 
