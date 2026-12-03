@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>40-Day Word Count Grid</title>
+<style>
+  :root{
+    --color-primary:#D97706; --color-on-primary:#000000;
+    --color-accent:#059669; --color-on-accent:#000000;
+    --color-muted:#FCF6F0; --color-muted-foreground:#475569;
+    --color-border:#FAEEE1; --color-destructive:#DC2626; --color-on-destructive:#FFFFFF;
+    --color-card:#FFFFFF; --color-foreground:#0F172A;
+    --radius:12px; --space-sm:8px; --space-md:16px;
+    --warm-0:#F5F5F4; --warm-1:#FFF7ED; --warm-2:#FFEDD5; --warm-3:#FED7AA; --warm-4:#FDBA74; --warm-5:#FB923C; --warm-6:#F97316; --warm-7:#EA580C; --warm-8:#C2410C; --warm-9:#9A3412;
+  }
+  body{margin:0;background:#FFFBEB;color:var(--color-foreground);
+    font-family:'Nunito Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px;}
+  .wrap{max-width:360px;margin:0 auto;}
+  .card{background:var(--color-card);border:1px solid var(--color-border);border-radius:var(--radius);
+    padding:var(--space-md);box-shadow:0 4px 10px rgba(180,160,120,0.15);}
+  .card h3{margin:0 0 var(--space-sm);font-size:.9rem;font-weight:600;}
+  .date-note{margin:0 0 var(--space-sm);font-size:.7rem;color:var(--color-muted-foreground);line-height:1.5}
+  .date-note strong{color:var(--color-foreground);font-weight:600}
+
+  /* ---- 40-day word count grid ---- */
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .grid-dow{font-size:.55rem;font-weight:600;color:var(--color-muted-foreground);text-align:center;padding:3px 0;text-transform:uppercase}
+  .grid-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 1px;border-radius:3px;background:var(--warm-0);border:1px solid var(--color-border);position:relative;height:30px;font-size:.5rem}
+  .grid-cell.empty{background:transparent;border:none}
+  .grid-cell-num{font-weight:500;color:var(--color-foreground);z-index:1;line-height:1}
+  .grid-cell.today .grid-cell-num{color:var(--color-primary);font-weight:700}
+  .grid-cell.future{opacity:.35}
+  .grid-cell-value{font-weight:700;font-size:.55rem;color:var(--color-foreground);z-index:1;margin-top:1px;text-shadow:0 0 2px rgba(255,255,255,.8)}
+  .grid-cell.lvl-0{background:var(--warm-0)}
+  .grid-cell.lvl-1{background:var(--warm-2)}
+  .grid-cell.lvl-2{background:var(--warm-4)}
+  .grid-cell.lvl-3{background:var(--warm-6);color:#fff}
+  .grid-cell.lvl-3 .grid-cell-num{color:#fff}
+  .grid-cell.lvl-4{background:var(--warm-8);color:#fff}
+  .grid-cell.lvl-4 .grid-cell-num{color:#fff}
+  .grid-cell.lvl-5{background:var(--warm-9);color:#fff}
+  .grid-cell.lvl-5 .grid-cell-num{color:#fff}
+  .grid-legend{display:flex;align-items:center;gap:4px;font-size:.55rem;color:var(--color-muted-foreground);margin-top:10px;padding-top:8px;border-top:1px solid var(--color-border);flex-wrap:wrap;justify-content:center}
+  .grid-legend .swatch{width:10px;height:10px;border-radius:2px;border:1px solid var(--color-border)}
+  .grid-legend .swatch.lvl-0{background:var(--warm-0)}
+  .grid-legend .swatch.lvl-1{background:var(--warm-2)}
+  .grid-legend .swatch.lvl-2{background:var(--warm-4)}
+  .grid-legend .swatch.lvl-3{background:var(--warm-6)}
+  .grid-legend .swatch.lvl-4{background:var(--warm-8)}
+  .grid-legend .swatch.lvl-5{background:var(--warm-9)}
+  /* ---------------------------------- */
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h3>40-Day Word Grid</h3>
+    <p id="dateNote" class="date-note"></p>
+    <div id="mdGrid" class="grid" role="img" aria-label="40-day word count grid"></div>
+    <div class="grid-legend">
+      <span>0</span>
+      <i class="swatch lvl-0"></i>
+      <i class="swatch lvl-1"></i>
+      <i class="swatch lvl-2"></i>
+      <i class="swatch lvl-3"></i>
+      <i class="swatch lvl-4"></i>
+      <i class="swatch lvl-5"></i>
+      <span>200+</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  function localKey(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  function countWords(str){ return (str||"").trim().split(/\s+/).filter(Boolean).length; }
+
+  function renderGrid(container, responses, startDate){
+    if(!container) return;
+    container.innerHTML = "";
+
+    var wordCounts = {};
+    (responses||[]).forEach(function(r){
+      if(r && r.submittedAt && r.content){
+        var d = new Date(r.submittedAt);
+        if(!isNaN(d.getTime())){
+          var k = localKey(d);
+          var w = countWords(r.content);
+          wordCounts[k] = (wordCounts[k] || 0) + w;
+        }
+      }
+    });
+
+    var today = new Date(); today.setHours(0,0,0,0);
+    var start = new Date(startDate); start.setHours(0,0,0,0);
+    var todayKey = localKey(today);
+
+    // Day-of-week headers
+    var dowLabels = ['S','M','T','W','T','F','S'];
+    for(var d=0;d<7;d++){
+      var dow = document.createElement('div');
+      dow.className = 'grid-dow';
+      dow.textContent = dowLabels[d];
+      container.appendChild(dow);
+    }
+
+    // Leading empty cells
+    var firstDow = start.getDay();
+    for(var d=0; d<firstDow; d++){
+      var empty = document.createElement('div');
+      empty.className = 'grid-cell empty';
+      container.appendChild(empty);
+    }
+
+    var fmt = function(dt){ return dt.toLocaleDateString(undefined, {weekday:'short', year:'numeric', month:'short', day:'numeric'}); };
+    var endDate = new Date(start.getTime() + 40*86400000);
+    var note = document.getElementById('dateNote');
+    if(note){
+      note.innerHTML = 'Start (Day 0): <strong>' + fmt(start) + '</strong> &nbsp;·&nbsp; Expected end (Day 40): <strong>' + fmt(endDate) + '</strong>';
+    }
+
+    // Days 0 through 40 (day zero before 1; 1-40 stays)
+    for(var i=0; i<=40; i++){
+      var dayDate = new Date(start.getTime() + i*86400000);
+      var key = localKey(dayDate);
+      var words = wordCounts[key] || 0;
+      var isToday = key === todayKey;
+      var isFuture = dayDate > today;
+      var dayNum = i;
+
+      // Level thresholds: 0, 1-25, 26-50, 51-100, 101-200, 200+
+      var lvl = words === 0 ? 0 : (words <= 25 ? 1 : (words <= 50 ? 2 : (words <= 100 ? 3 : (words <= 200 ? 4 : 5))));
+
+      var cell = document.createElement('div');
+      cell.className = 'grid-cell lvl-' + lvl + (isToday ? ' today' : '') + (isFuture ? ' future' : '');
+
+      var num = document.createElement('div');
+      num.className = 'grid-cell-num';
+      num.textContent = dayNum;
+      cell.appendChild(num);
+
+      cell.setAttribute('title', 'Day ' + dayNum + ' · ' + key + ' · ' + words + ' words');
+      container.appendChild(cell);
+    }
+  }
+
+  var startDay = new Date();
+  startDay.setDate(startDay.getDate() - 40);
+  startDay.setHours(0,0,0,0);
+
+  function sampleResponses(){
+    var out = [];
+    var today = new Date(); today.setHours(0,0,0,0);
+    var samples = [
+      "Quick reflection today.",
+      "Had a good session focusing on breath work and noticing thoughts arise.",
+      "Struggled a bit with consistency but showed up anyway. That counts.",
+      "Deep dive into the pattern I noticed yesterday. Three pages of notes.",
+      "Short and sweet. Grateful for the practice.",
+      "Long entry exploring the resistance that came up during meditation.",
+      "Today felt easeful. Mind settled quickly.",
+      "Skipped yesterday, back on track today with a longer sit.",
+      "Noticing how the breath changes with emotional states.",
+      "A breakthrough moment in understanding the hindrance.",
+      "Just showing up. Some days that's the whole practice.",
+      "Wrote about the dream I had and how it relates to current situation.",
+      "Fifteen minutes. Steady. Calm.",
+      "Exploring the edge between effort and ease.",
+      "Heavy mind today. Sat anyway. 200 words on resistance.",
+      "Lightness returned. The contrast is teaching.",
+      "Short entry. Busy day but didn't miss.",
+      "Long reflection on the week's arc. Patterns emerging.",
+      "Noted the subtle shift in posture awareness.",
+      "Today's sit revealed a new layer of the same old story.",
+      "Gratitude practice. Three things. Simple.",
+      "Working with difficult emotion. Stayed with it for 20 min.",
+      "Insight about the narrative mind. Wrote two pages.",
+      "Consistency over intensity. Showing up.",
+      "The gap between sessions is where the work lives.",
+      "Noticed the planning mind. Returned to breath.",
+      "Deep rest today. Body released tension.",
+      "Short. Sweet. Present.",
+      "Exploring the feeling tone of neutrality.",
+      "Long entry on the five hindrances as they appeared.",
+      "Day 30 milestone. Reflecting on the journey so far.",
+      "Subtle joy arising in the gaps between thoughts.",
+      "Resistance strong today. Sat through it.",
+      "Clarity after the storm. Words flowing easily.",
+      "Noticing the urge to optimize the practice itself.",
+      "Simple breath counting. 1 to 10. Repeat.",
+      "Wrote about the teacher's pointing instruction.",
+      "Integration day. Let the practice settle.",
+      "Final stretch. Feeling the completion energy.",
+      "Day 40. Full circle. Beginning again."
+    ];
+    for(var i=0;i<=40;i++){
+      if((i*7+3) % 7 === 0) continue;
+      var d = new Date(today.getTime() - (40-i)*86400000);
+      var content = samples[i % samples.length];
+      var n = ((i*13) % 3) + 1;
+      for(var j=0;j<n;j++){
+        var t = new Date(d.getTime() + j*3600000);
+        out.push({ submittedAt: t.toISOString(), content: content });
+      }
+    }
+    return out;
+  }
+
+  renderGrid(document.getElementById("mdGrid"), sampleResponses(), startDay);
+</script>
+</body>
+</html>

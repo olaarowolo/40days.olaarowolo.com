@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo UI – 40 Days Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+<style>
+:root{
+  --color-primary:#D97706; --color-on-primary:#000000;
+  --color-secondary:#F59E0B; --color-on-secondary:#0F172A;
+  --color-accent:#059669; --color-on-accent:#000000;
+  --color-background:#FFFBEB; --color-foreground:#0F172A;
+  --color-card:#FFFFFF; --color-card-foreground:#0F172A;
+  --color-muted:#FCF6F0; --color-muted-foreground:#475569;
+  --color-border:#FAEEE1; --color-destructive:#DC2626; --color-on-destructive:#FFFFFF;
+  --color-ring:#D97706;
+  --font-heading:"Varela Round",sans-serif; --font-body:"Nunito Sans",sans-serif;
+  --space-xs:4px; --space-sm:8px; --space-md:16px; --space-lg:24px;
+  --space-xl:32px; --space-2xl:48px; --space-3xl:64px; --space-4xl:96px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 6px rgba(0,0,0,.1);
+  --shadow-lg:0 10px 15px rgba(0,0,0,.1);
+  --shadow-xl:0 20px 25px rgba(0,0,0,.15);
+  --radius:16px; --radius-lg:24px; --radius-md:12px;
+  --transition-fast:.15s ease; --transition-normal:.25s ease;
+  --clay:6px 6px 16px rgba(180,160,120,.28), -6px -6px 16px rgba(255,255,255,.92);
+  --clay-sm:3px 3px 8px rgba(180,160,120,.25), -3px -3px 8px rgba(255,255,255,.9);
+  --ink:#0F172A; --black-page:#0B1220;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden;width:100%}
+body{
+  font-family:var(--font-body); color:var(--color-foreground);
+  background:
+    radial-gradient(1200px 600px at 100% -10%, #FFF3D6 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #E7F6EF 0%, transparent 55%),
+    var(--color-background);
+  line-height:1.55; font-size:16px; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; min-height:100vh;
+}
+h1,h2,h3{font-family:var(--font-heading); font-weight:400; letter-spacing:.2px; margin:0}
+[hidden]{display:none !important}
+:focus-visible{outline:3px solid var(--color-ring);outline-offset:2px}
+.wrap{max-width:100%; margin:0 auto; padding:var(--space-md) var(--space-md) var(--space-3xl)}
+
+/* Buttons */
+.btn{border:none;border-radius:12px;font-family:var(--font-body);font-weight:600;font-size:.95rem;padding:12px 22px;transition:transform .2s ease, opacity .2s ease, box-shadow .2s ease;display:inline-flex;align-items:center;gap:8px;min-height:44px;text-decoration:none;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--color-accent);color:var(--color-on-accent);box-shadow:var(--shadow-md)}
+.btn-primary:hover{opacity:.92;transform:translateY(-1px)}
+.btn-ghost{background:var(--color-muted);color:var(--color-foreground);border:1px solid var(--color-border)}
+.btn-ghost:hover{background:#fff}
+.btn-sm{padding:8px 14px;font-size:.82rem;min-height:38px}
+
+/* Brand */
+.brand{display:flex; align-items:center; gap:var(--space-sm)}
+.brand .mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--color-secondary),var(--color-primary));box-shadow:var(--clay-sm);display:grid;place-items:center;color:#fff}
+.brand p{margin:0;font-size:.8rem;color:var(--color-muted-foreground)}
+
+.auth-only{display:none}
+.auth-only.visible{display:inline-flex}
+
+/* App shell: header, drawer */
+.app-header{position:sticky;top:0;z-index:120;background:var(--color-card);border-bottom:1px solid var(--color-border);box-shadow:var(--shadow-sm);}
+.header-inner{max-width:100%;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) var(--space-md);}
+.header-inner .brand{display:flex;align-items:center;gap:var(--space-sm);min-width:0;}
+.header-inner .brand .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--color-secondary),var(--color-primary));box-shadow:var(--clay-sm);display:grid;place-items:center;color:#fff;flex:0 0 auto;}
+.header-inner .app-title{font-size:1.05rem;margin:0;line-height:1.1;}
+.header-inner .tagline{margin:0;font-size:.72rem;color:var(--color-muted-foreground);}
+.header-actions{
+  position:fixed;top:0;right:0;height:100vh;height:100dvh;width:min(85vw,320px);
+  background:var(--color-card);border-left:1px solid var(--color-border);
+  box-shadow:var(--shadow-xl);z-index:200;
+  display:flex;flex-direction:column;align-items:stretch;gap:var(--space-sm);
+  padding:var(--space-lg) var(--space-md);overflow-y:auto;
+  transform:translateX(100%);transition:transform var(--transition-normal);
+}
+.header-actions.is-open{transform:translateX(0);}
+.header-actions a{width:100%;justify-content:flex-start;}
+.nav-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:opacity var(--transition-normal),visibility var(--transition-normal);z-index:110;}
+.nav-backdrop.is-open{opacity:1;visibility:visible;}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding-bottom:var(--space-sm);margin-bottom:var(--space-xs);border-bottom:1px solid var(--color-border);}
+.drawer-title{font-family:var(--font-heading);font-size:1.05rem;}
+.nav-close{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;border-radius:10px;border:1px solid var(--color-border);background:var(--color-muted);color:var(--color-foreground);cursor:pointer;transition:background var(--transition-fast);}
+.nav-close:hover{background:#fff;}
+body.drawer-open{overflow:hidden;}
+.nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;margin-left:auto;border-radius:12px;border:1px solid var(--color-border);background:var(--color-muted);color:var(--color-foreground);cursor:pointer;box-shadow:var(--clay-sm);transition:background var(--transition-fast);}
+.nav-toggle:hover{background:#fff;}
+.nav-toggle .bars{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;position:relative;transition:transform var(--transition-fast);}
+.nav-toggle .bars::before,.nav-toggle .bars::after{content:"";position:absolute;left:0;width:20px;height:2px;background:currentColor;border-radius:2px;transition:transform var(--transition-fast),top var(--transition-fast);}
+.nav-toggle .bars::before{top:-6px;}
+.nav-toggle .bars::after{top:6px;}
+.nav-toggle[aria-expanded="true"] .bars{background:transparent;}
+.nav-toggle[aria-expanded="true"] .bars::before{top:0;transform:rotate(45deg);}
+.nav-toggle[aria-expanded="true"] .bars::after{top:0;transform:rotate(-45deg);}
+
+/* Cards / layout */
+.card{background:var(--color-card);border-radius:var(--radius-lg);padding:var(--space-md);box-shadow:var(--clay);border:1px solid var(--color-border);margin-bottom:var(--space-lg)}
+.card h2{font-size:1.15rem;margin-bottom:var(--space-md)}
+.md-calendar h3{font-size:.95rem;margin-bottom:var(--space-sm)}
+.date-note{margin:0 0 var(--space-sm);font-size:.7rem;color:var(--color-muted-foreground);line-height:1.5}
+.date-note strong{color:var(--color-foreground);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:360px}
+.grid-dow{font-size:.55rem;font-weight:600;color:var(--color-muted-foreground);text-align:center;padding:3px 0;text-transform:uppercase}
+.grid-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 1px;border-radius:3px;background:#F5F5F4;border:1px solid var(--color-border);position:relative;height:30px;font-size:.5rem}
+.grid-cell.empty{background:transparent;border:none}
+.grid-cell-num{font-weight:500;color:var(--color-foreground);z-index:1;line-height:1}
+.grid-cell.today .grid-cell-num{color:var(--color-primary);font-weight:700}
+.grid-cell.future{opacity:.35}
+.grid-cell.lvl-0{background:#F5F5F4}
+.grid-cell.lvl-1{background:#FFEDD5}
+.grid-cell.lvl-2{background:#FDBA74}
+.grid-cell.lvl-3{background:#F97316;color:#fff}
+.grid-cell.lvl-3 .grid-cell-num{color:#fff}
+.grid-cell.lvl-4{background:#C2410C;color:#fff}
+.grid-cell.lvl-4 .grid-cell-num{color:#fff}
+.grid-cell.lvl-5{background:#9A3412;color:#fff}
+.grid-cell.lvl-5 .grid-cell-num{color:#fff}
+.grid-legend{display:flex;align-items:center;gap:4px;font-size:.55rem;color:var(--color-muted-foreground);margin-top:10px;padding-top:8px;border-top:1px solid var(--color-border);flex-wrap:wrap;justify-content:center}
+.grid-legend .swatch{width:10px;height:10px;border-radius:2px;border:1px solid var(--color-border)}
+.grid-legend .swatch.lvl-0{background:#F5F5F4}
+.grid-legend .swatch.lvl-1{background:#FFEDD5}
+.grid-legend .swatch.lvl-2{background:#FDBA74}
+.grid-legend .swatch.lvl-3{background:#F97316}
+.grid-legend .swatch.lvl-4{background:#C2410C}
+.grid-legend .swatch.lvl-5{background:#9A3412}
+.stats{display:flex;gap:var(--space-md);flex-wrap:wrap}
+.stat{flex:1 1 120px;background:var(--color-muted);border:1px solid var(--color-border);border-radius:var(--radius);padding:var(--space-md);text-align:center}
+.stat .n{display:block;font-family:var(--font-heading);font-size:1.4rem;color:var(--color-primary)}
+.stat .l{font-size:.72rem;color:var(--color-muted-foreground);text-transform:uppercase;letter-spacing:.5px}
+
+@media (min-width:640px){
+  .header-actions{position:static;transform:none;width:auto;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;background:transparent;border:none;box-shadow:none;padding:0;overflow:visible;}
+  .header-actions a{width:auto;}
+  .nav-backdrop{display:none;}
+  .drawer-head{display:none;}
+  .nav-toggle{display:none;}
+  .header-inner{max-width:1100px; padding:var(--space-md) var(--space-lg);}
+  .header-inner .app-title{font-size:1.2rem;}
+  .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-lg);align-items:start}
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+      </div>
+      <div>
+        <h1 class="app-title">40 Days Purpose Driven Life</h1>
+        <p class="tagline">A daily reflection tracker</p>
+      </div>
+    </div>
+    <button type="button" class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="headerActions">
+      <span class="bars" aria-hidden="true"></span>
+    </button>
+    <div class="header-actions" id="headerActions">
+      <div class="drawer-head">
+        <span class="drawer-title">Menu</span>
+        <button type="button" class="nav-close" id="navClose" aria-label="Close menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <a class="btn btn-ghost btn-sm auth-only visible" data-nav="home" href="#home">Home</a>
+      <a class="btn btn-ghost btn-sm auth-only visible" data-nav="mentee" data-role="mentee" href="#mentee">Tracker</a>
+      <a class="btn btn-ghost btn-sm auth-only visible" data-nav="mentor" data-role="mentor" href="#mentor">Mentor</a>
+      <a class="btn btn-ghost btn-sm auth-only visible" data-nav="messages" href="#messages">Messages</a>
+      <a class="btn btn-ghost btn-sm auth-only visible" data-nav="blackpage" href="#blackpage">Black Page</a>
+      <a class="btn btn-ghost btn-sm auth-only visible" data-nav="settings" href="#settings">Settings</a>
+      <a class="btn btn-ghost btn-sm auth-only visible" data-nav="email" href="#email">Email</a>
+      <button type="button" class="btn btn-ghost btn-sm auth-only visible" id="headerSignOut">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign out
+      </button>
+      <a class="btn btn-primary btn-sm" id="ebookBtn" href="https://drive.google.com/uc?export=download&amp;id=1-pre0GELPsrp_YdGkNXZumKLqjW5RycS" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        Ebook
+      </a>
+    </div>
+  </div>
+</header>
+<div class="nav-backdrop" id="navBackdrop"></div>
+
+<div class="wrap">
+  <div class="demo-grid">
+    <div class="card">
+      <h2>Mentee overview</h2>
+      <div class="stats">
+        <div class="stat"><span class="n">12</span><span class="l">Days done</span></div>
+        <div class="stat"><span class="n">8</span><span class="l">Day streak</span></div>
+        <div class="stat"><span class="n">12</span><span class="l">Best streak</span></div>
+      </div>
+    </div>
+
+    <div class="card md-calendar">
+      <h3>Activity calendar</h3>
+      <p id="mdDateNote" class="date-note"></p>
+      <div id="mdGrid" class="grid" role="img" aria-label="40-day word count grid"></div>
+      <div class="grid-legend">
+        <span>0</span>
+        <i class="swatch lvl-0"></i>
+        <i class="swatch lvl-1"></i>
+        <i class="swatch lvl-2"></i>
+        <i class="swatch lvl-3"></i>
+        <i class="swatch lvl-4"></i>
+        <i class="swatch lvl-5"></i>
+        <span>200+</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function localKey(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  function countWords(str){ return (str||"").trim().split(/\s+/).filter(Boolean).length; }
+  function parseDateOnlyLocal(v){
+    if (v instanceof Date) return v;
+    var s = String(v || '');
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+    var d = new Date(s); return isNaN(d.getTime()) ? null : d;
+  }
+  function renderGrid(container, responses, startDate){
+    if(!container) return;
+    container.innerHTML = "";
+    var note = document.getElementById("mdDateNote");
+    var wordCounts = {};
+    (responses||[]).forEach(function(r){
+      if(r && r.submittedAt){
+        var d = new Date(r.submittedAt);
+        if(!isNaN(d.getTime())){
+          var k = localKey(d);
+          wordCounts[k] = (wordCounts[k] || 0) + countWords(r.content || "");
+        }
+      }
+    });
+    var today = new Date(); today.setHours(0,0,0,0);
+    var start = parseDateOnlyLocal(startDate) || new Date(today.getTime() - 40*86400000);
+    start.setHours(0,0,0,0);
+    var todayKey = localKey(today);
+    var dowLabels = ["S","M","T","W","T","F","S"];
+    for(var d=0; d<7; d++){
+      var dow = document.createElement("div"); dow.className = "grid-dow"; dow.textContent = dowLabels[d];
+      container.appendChild(dow);
+    }
+    var firstDow = start.getDay();
+    for(var e=0; e<firstDow; e++){
+      var empty = document.createElement("div"); empty.className = "grid-cell empty";
+      container.appendChild(empty);
+    }
+    var fmt = function(dt){ return dt.toLocaleDateString(undefined, {weekday:"short", year:"numeric", month:"short", day:"numeric"}); };
+    var endDate = new Date(start.getTime() + 40*86400000);
+    if(note){ note.innerHTML = "Start (Day 0): <strong>" + fmt(start) + "</strong> &nbsp;\u00b7&nbsp; Expected end (Day 40): <strong>" + fmt(endDate) + "</strong>"; }
+    for(var i=0; i<=40; i++){
+      var dayDate = new Date(start.getTime() + i*86400000);
+      var key = localKey(dayDate);
+      var words = wordCounts[key] || 0;
+      var isToday = key === todayKey;
+      var isFuture = dayDate > today;
+      var lvl = words === 0 ? 0 : (words <= 25 ? 1 : (words <= 50 ? 2 : (words <= 100 ? 3 : (words <= 200 ? 4 : 5))));
+      var cell = document.createElement("div");
+      cell.className = "grid-cell lvl-" + lvl + (isToday ? " today" : "") + (isFuture ? " future" : "");
+      var num = document.createElement("div"); num.className = "grid-cell-num"; num.textContent = i;
+      cell.appendChild(num);
+      cell.setAttribute("title", "Day " + i + " \u00b7 " + key + " \u00b7 " + words + " words");
+      container.appendChild(cell);
+    }
+  }
+
+  function sampleResponses(){
+    var out = [];
+    var today = new Date(); today.setHours(0,0,0,0);
+    var samples = [
+      "Quick reflection today.",
+      "Had a good session focusing on breath work and noticing thoughts arise.",
+      "Struggled a bit with consistency but showed up anyway. That counts.",
+      "Deep dive into the pattern I noticed yesterday. Three pages of notes.",
+      "Short and sweet. Grateful for the practice.",
+      "Long entry exploring the resistance that came up during meditation."
+    ];
+    var start = new Date(today.getTime() - 40*86400000);
+    for(var i=0;i<=40;i++){
+      if((i*7+3) % 7 === 0) continue;
+      var d = new Date(start.getTime() + i*86400000);
+      var content = samples[i % samples.length];
+      var n = ((i*13) % 3) + 1;
+      for(var j=0;j<n;j++){
+        out.push({ submittedAt: new Date(d.getTime() + j*3600000).toISOString(), content: content });
+      }
+    }
+    return out;
+  }
+
+  renderGrid(document.getElementById("mdGrid"), sampleResponses(), new Date(Date.now() - 40*86400000));
+
+  // Mobile drawer
+  (function(){
+    var toggle = document.querySelector(".nav-toggle");
+    var actions = document.getElementById("headerActions");
+    var backdrop = document.getElementById("navBackdrop");
+    var close = document.getElementById("navClose");
+    function open(){ actions.classList.add("is-open"); backdrop.classList.add("is-open"); document.body.classList.add("drawer-open"); toggle.setAttribute("aria-expanded","true"); }
+    function shut(){ actions.classList.remove("is-open"); backdrop.classList.remove("is-open"); document.body.classList.remove("drawer-open"); toggle.setAttribute("aria-expanded","false"); }
+    toggle.addEventListener("click", function(){ if(actions.classList.contains("is-open")) shut(); else open(); });
+    close.addEventListener("click", shut);
+    backdrop.addEventListener("click", shut);
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape") shut(); });
+  })();
+</script>
+</body>
+</html>

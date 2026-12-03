@@ -27,7 +27,7 @@ var CONFIG = {
   REMINDER_HOUR: 8,
   SENDER_NAME: '40 Days Tracker',
   REVOKED_PROP: 'REVOKED_TOKENS',
-  TABS: ['Mentees', 'Mentors', 'Responses', 'BlackPage', 'MentorComments', 'Invites', 'BackdateApprovals', 'Messages', 'ResponsesArchive']
+  TABS: ['Mentees', 'Mentors', 'Responses', 'BlackPage', 'MentorComments', 'Invites', 'BackdateApprovals', 'SubmissionApprovals', 'Messages', 'ResponsesArchive']
 };
 
 var HEADERS = {
@@ -38,6 +38,7 @@ var HEADERS = {
   MentorComments: ['CommentId', 'MenteeId', 'MentorEmail', 'Day', 'Text', 'CreatedAt'],
   Invites: ['InviteId', 'Token', 'Name', 'Email', 'MentorEmail', 'Type', 'StartDate', 'CreatedAt', 'ExpiresAt', 'Used'],
   BackdateApprovals: ['ApprovalId', 'MenteeId', 'MentorEmail', 'Day', 'CreatedAt', 'Used'],
+  SubmissionApprovals: ['ApprovalId', 'MenteeId', 'MentorEmail', 'Day', 'CreatedAt', 'Approved'],
   Messages: ['MessageId', 'FromEmail', 'ToEmail', 'MenteeId', 'Body', 'CreatedAt', 'Read']
 };
 HEADERS.ResponsesArchive = HEADERS.Responses.concat(['AttemptNo', 'ArchivedAt']);
@@ -360,7 +361,14 @@ function emailShell_(title, subtitle, innerHtml) {
     '<tr><td align="center" style="background:linear-gradient(135deg,#F59E0B,#D97706);padding:32px 24px;">' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:552px;">' +
     '<tr><td align="center">' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>' +
+    '<td style="padding:0 14px 0 0;vertical-align:middle;">' +
+    '<img src="https://olaarowolo.com/assets/img/favicon/olaarowolo.com_logo_black.png" alt="Dr Ola Arowolo" width="150" style="display:block;width:150px;height:auto;border:0;outline:none;text-decoration:none;" />' +
+    '</td>' +
+    '<td style="padding:0 14px 0 0;color:#000000;font-family:\'Varela Round\',\'Nunito Sans\',sans-serif;font-size:28px;font-weight:300;vertical-align:middle;">|</td>' +
+    '<td style="vertical-align:middle;">' +
     '<h1 style="margin:0;color:#000000;font-family:\'Varela Round\',\'Nunito Sans\',sans-serif;font-size:22px;font-weight:400;letter-spacing:0.2px;">' + title + '</h1>' +
+    '</td></tr></table>' +
     (subtitle ? '<p style="margin:6px 0 0;color:#FFFFFF;font-size:14px;font-weight:600;">' + subtitle + '</p>' : '') +
     '</td></tr>' +
     '</table>' +
@@ -432,17 +440,17 @@ function emailReminder_(to, name, streak, daysDone, link) {
 
 function emailMentorActivity_(mentorEmail, menteeName, day, answers, stats) {
   var link = webAppUrl_();
-  var q1 = answers && answers.Q1 ? escapeHtml_(String(answers.Q1)).slice(0, 160) : '';
-  var q2 = answers && answers.Q2 ? escapeHtml_(String(answers.Q2)).slice(0, 160) : '';
-  var q3 = answers && answers.Q3 ? escapeHtml_(String(answers.Q3)).slice(0, 160) : '';
-  var other = answers && answers.OtherReflections ? escapeHtml_(String(answers.OtherReflections)).slice(0, 160) : '';
+  var q1 = answers && answers.Q1 ? escapeHtml_(String(answers.Q1)) : '';
+  var q2 = answers && answers.Q2 ? escapeHtml_(String(answers.Q2)) : '';
+  var q3 = answers && answers.Q3 ? escapeHtml_(String(answers.Q3)) : '';
+  var other = answers && answers.OtherReflections ? escapeHtml_(String(answers.OtherReflections)) : '';
   var preview = '';
   if (q1 || q2 || q3 || other) {
     preview += '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 20px;">';
-    if (q1) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#D97706;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q1 &ndash; What is God saying?</strong><p style="margin:6px 0 0;">' + q1 + '</p></td></tr>'; }
-    if (q2) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#059669;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q2 &ndash; How to apply today?</strong><p style="margin:6px 0 0;">' + q2 + '</p></td></tr>'; }
-    if (q3) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#7C3AED;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q3 &ndash; Step for tomorrow?</strong><p style="margin:6px 0 0;">' + q3 + '</p></td></tr>'; }
-    if (other) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Other reflections</strong><p style="margin:6px 0 0;">' + other + '</p></td></tr>'; }
+    if (q1) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#D97706;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q1 &ndash; What is God saying?</strong><p style="margin:6px 0 0;white-space:pre-wrap;word-break:break-word;">' + q1 + '</p></td></tr>'; }
+    if (q2) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#059669;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q2 &ndash; How to apply today?</strong><p style="margin:6px 0 0;white-space:pre-wrap;word-break:break-word;">' + q2 + '</p></td></tr>'; }
+    if (q3) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#7C3AED;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Q3 &ndash; Step for tomorrow?</strong><p style="margin:6px 0 0;white-space:pre-wrap;word-break:break-word;">' + q3 + '</p></td></tr>'; }
+    if (other) { preview += '<tr><td style="padding:12px 16px;background:#FFFBEB;border:1px solid #FAEEE1;border-radius:12px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#0F172A;line-height:1.6;"><strong style="color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Other reflections</strong><p style="margin:6px 0 0;white-space:pre-wrap;word-break:break-word;">' + other + '</p></td></tr>'; }
     preview += '</table>';
   }
   var statsHtml = '';
@@ -467,8 +475,14 @@ function emailMentorActivity_(mentorEmail, menteeName, day, answers, stats) {
     '<p style="margin:24px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
     '<p style="margin:0 0 10px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>' +
     '<p style="margin:0 0 0;"><a href="https://olaarowolo.com/beyond-success" style="display:inline-block;background:#D97706;color:#000000;text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Join the next cohort</a></p>');
+  var textParts = [menteeName + ' submitted day ' + day + '.'];
+  if (answers && answers.Q1) textParts.push('Q1 - What is God saying?\n' + String(answers.Q1));
+  if (answers && answers.Q2) textParts.push('Q2 - How to apply today?\n' + String(answers.Q2));
+  if (answers && answers.Q3) textParts.push('Q3 - Step for tomorrow?\n' + String(answers.Q3));
+  if (answers && answers.OtherReflections) textParts.push('Other reflections\n' + String(answers.OtherReflections));
+  textParts.push('Days done: ' + (stats ? stats.daysDone : 0) + '/40. Review: ' + link);
   sendEmail_(mentorEmail, 'Mentee activity: ' + escapeHtml_(menteeName) + ' day ' + day, html,
-    escapeHtml_(menteeName) + ' submitted day ' + day + '. Days done: ' + (stats ? stats.daysDone : 0) + '/40. Review: ' + link);
+    textParts.join('\n\n'));
 }
 
 // Sent when 5 wrong PIN attempts lock the account, so the owner knows
@@ -868,6 +882,82 @@ function approvedBackdates_(menteeId) {
     }
   });
   return out;
+}
+
+// ---- Post-submission approval (mentor approves a backdated day AFTER the
+// mentee has submitted it). This is separate from BackdateApprovals, which is
+// the pre-submission "you may fill this past day" permission. ----
+function submissionApprovalsSheet_() {
+  var ss = ss_();
+  var s = ss.getSheetByName('SubmissionApprovals');
+  if (!s) {
+    s = ss.insertSheet('SubmissionApprovals');
+    s.getRange(1, 1, 1, HEADERS.SubmissionApprovals.length).setValues([HEADERS.SubmissionApprovals]).setFontWeight('bold');
+    s.setFrozenRows(1);
+  }
+  return s;
+}
+
+function submissionApprovals_() {
+  submissionApprovalsSheet_(); // ensure the tab exists
+  var values = sheet_('SubmissionApprovals').getDataRange().getValues();
+  var headers = values.shift();
+  return values.map(function (row) {
+    var obj = {};
+    headers.forEach(function (h, i) { obj[h] = row[i]; });
+    return obj;
+  });
+}
+
+// Days the mentee has submitted (completed) that are in the past, were filled
+// via a consumed backdate approval, and still need the mentor's post-submission
+// approval. Normal same-day submissions are never included.
+function pendingSubmissionApprovals_(menteeId, currentDay, completedDays) {
+  var approved = {};
+  submissionApprovals_().forEach(function (a) {
+    if (String(a.MenteeId) === String(menteeId) && String(a.Approved || '').toLowerCase() === 'yes') {
+      approved[parseInt(a.Day, 10)] = true;
+    }
+  });
+  var backdated = {};
+  readAll_('BackdateApprovals').forEach(function (a) {
+    if (String(a.MenteeId) === String(menteeId) && String(a.Used || '').toLowerCase() === 'yes') {
+      backdated[parseInt(a.Day, 10)] = true;
+    }
+  });
+  var out = [];
+  Object.keys(completedDays || {}).forEach(function (k) {
+    var d = parseInt(k, 10);
+    if (d < currentDay && backdated[d] && !approved[d]) out.push(d);
+  });
+  return out.sort(function (a, b) { return a - b; });
+}
+
+function approveSubmission_(mentorToken, menteeId, day) {
+  var s = requireSession_(mentorToken, 'mentor');
+  var mentee = readAll_('Mentees').filter(function (m) { return m.MenteeId === menteeId; })[0];
+  if (!mentee || String(mentee.MentorEmail || '').toLowerCase() !== String(s.email || '').toLowerCase()) throw new Error('Not authorized.');
+  day = parseInt(day, 10);
+  var currentDay = currentDayFromStart_(mentee);
+  if (!(day >= 0 && day < currentDay)) throw new Error('Only submitted past days can be approved.');
+  var submitted = readAll_('Responses').some(function (r) {
+    return String(r.MenteeId) === String(menteeId) && parseInt(r.Day, 10) === day;
+  });
+  if (!submitted) throw new Error('No submission found for day ' + day + '.');
+  submissionApprovalsSheet_(); // ensure the tab exists before writing
+  var existing = submissionApprovals_().filter(function (a) {
+    return String(a.MenteeId) === String(menteeId) && parseInt(a.Day, 10) === day;
+  })[0];
+  if (existing) {
+    updateRow_('SubmissionApprovals', 'ApprovalId', existing.ApprovalId, { Approved: 'yes' });
+  } else {
+    appendRow_('SubmissionApprovals', {
+      ApprovalId: newId_(), MenteeId: menteeId, MentorEmail: s.email,
+      Day: day, CreatedAt: now_(), Approved: 'yes'
+    });
+  }
+  notifyMentee(s.email, mentee.Email, menteeId, 'Your mentor approved your day ' + day + ' submission.', true);
+  return { ok: true, day: day };
 }
 
 function publicMentee_(m) {
@@ -1280,7 +1370,8 @@ function getMenteeProgress(token) {
       lastSubmitDate: cal.lastKey, submittedToday: cal.lastKey === cal.todayKey,
       streakBroken: stats.broken, firstName: mentee.Name, email: mentee.Email,
       mentorEmail: mentee.MentorEmail, mentorName: mentor ? mentor.Name : '',
-      approvedBackdates: approvedBackdates_(mentee.MenteeId)
+      approvedBackdates: approvedBackdates_(mentee.MenteeId),
+      awaitingApproval: pendingSubmissionApprovals_(mentee.MenteeId, current, completed)
     };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
@@ -1310,13 +1401,9 @@ function saveMenteeDay(token, payload) {
     if (day > currentDay) throw new Error('You can only fill today\'s day (' + currentDay + ').');
     var existingRows = readAll_('Responses').filter(function (r) { return r.MenteeId === mentee.MenteeId && parseInt(r.Day, 10) === day; });
     if (existingRows[0]) throw new Error('Day ' + day + ' is already submitted and can no longer be edited.');
-    if (day < currentDay) {
-      var approvals = readAll_('BackdateApprovals').filter(function (a) {
-        return String(a.MenteeId) === String(mentee.MenteeId) && parseInt(a.Day, 10) === day && String(a.Used || '').toLowerCase() !== 'yes';
-      });
-      if (!approvals[0]) throw new Error('Filling day ' + day + ' requires mentor approval.');
-      updateRow_('BackdateApprovals', 'ApprovalId', approvals[0].ApprovalId, { Used: 'yes' });
-    }
+    // Backdate approval is consumed once, inside saveResponse() below. Do not
+    // consume it here as well — doing so made every backdated submission fail
+    // and forced the mentor to approve the same day over and over.
     var answers = { q1: payload.whatIsGodSaying, q2: payload.howToApply, q3: payload.stepTomorrow };
     saveResponse(token, day, answers, payload.otherReflections, payload.remarks);
     var rows = readAll_('Responses').filter(function (r) { return r.MenteeId === mentee.MenteeId && parseInt(r.Day, 10) === day; });
@@ -1429,19 +1516,22 @@ function getMenteeRecord(token, menteeId) {
     var stats = computeStreaks_(d.mentee, byDay);
     var lastActivity = null;
     d.responses.forEach(function (r) { var t = r.UpdatedAt || r.SubmittedAt; if (t && (!lastActivity || t > lastActivity)) lastActivity = t; });
+    var currentDay = currentDayFromStart_(d.mentee);
     return {
       ok: true,
       mentee: {
         menteeId: d.mentee.MenteeId, firstName: d.mentee.Name, email: d.mentee.Email,
-        mentorEmail: d.mentee.MentorEmail, createdAt: iso_(d.mentee.CreatedAt), lastAccessAt: iso_(lastActivity)
+        mentorEmail: d.mentee.MentorEmail, createdAt: iso_(d.mentee.CreatedAt), lastAccessAt: iso_(lastActivity),
+        startDate: iso_(d.mentee.StartDate)
       },
       responses: d.responses.map(feResponse_),
       comments: d.comments.map(function (c) { return { day: parseInt(c.Day, 10), comment: c.Text, createdAt: iso_(c.CreatedAt) }; }),
       progress: {
         completed: completed, completedCount: Object.keys(completed).length,
-        currentDay: currentDayFromStart_(d.mentee),
+        currentDay: currentDay,
         currentStreak: stats.current, longestStreak: stats.best,
-        approvedBackdates: approvedBackdates_(d.mentee.MenteeId)
+        approvedBackdates: approvedBackdates_(d.mentee.MenteeId),
+        awaitingApproval: pendingSubmissionApprovals_(d.mentee.MenteeId, currentDay, completed)
       }
     };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
@@ -1468,6 +1558,14 @@ function approveBackdate(token, payload) {
     payload = payload || {};
     approveBackdate_(token, payload.menteeId, payload.day);
     return { ok: true };
+  } catch (e) { return { ok: false, error: feErr_(e) }; }
+}
+
+function approveSubmission(token, payload) {
+  try {
+    payload = payload || {};
+    var r = approveSubmission_(token, payload.menteeId, payload.day);
+    return { ok: true, day: r.day };
   } catch (e) { return { ok: false, error: feErr_(e) }; }
 }
 

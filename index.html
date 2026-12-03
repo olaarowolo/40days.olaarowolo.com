@@ -125,6 +125,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .daynav button.locked{opacity:.6;filter:grayscale(.6);cursor:not-allowed}
 .daynav button.locked:hover{transform:none;box-shadow:none}
 .daynav button.approved{color:var(--color-accent);border-color:var(--color-accent)}
+.daynav button.awaiting{border-color:var(--color-primary);box-shadow:0 0 0 2px rgba(217,119,6,.25)}
 .legend{display:flex;gap:var(--space-md);font-size:.75rem;color:var(--color-muted-foreground);margin-top:var(--space-md);flex-wrap:wrap}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .dot{width:12px;height:12px;border-radius:4px;display:inline-block}
@@ -149,14 +150,33 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 
 .md-calendar{margin-top:var(--space-lg)}
 .md-calendar h3{font-size:.95rem;margin-bottom:var(--space-sm)}
-.heatmap{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;overflow-x:auto;padding-bottom:4px}
-.hm-cell{width:12px;height:12px;border-radius:3px;background:var(--color-muted);border:1px solid var(--color-border)}
-.hm-cell.lvl-1{background:rgba(5,150,105,.28)}
-.hm-cell.lvl-2{background:rgba(5,150,105,.55)}
-.hm-cell.lvl-3{background:var(--color-accent)}
-.hm-cell.today{outline:2px solid var(--color-primary);outline-offset:1px}
-.heatmap-legend{display:flex;align-items:center;gap:4px;font-size:.7rem;color:var(--color-muted-foreground);margin-top:6px;flex-wrap:wrap}
-.heatmap-legend .hm-cell{width:10px;height:10px}
+.date-note{margin:0 0 var(--space-sm);font-size:.7rem;color:var(--color-muted-foreground);line-height:1.5}
+.date-note strong{color:var(--color-foreground);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:360px}
+.grid-dow{font-size:.55rem;font-weight:600;color:var(--color-muted-foreground);text-align:center;padding:3px 0;text-transform:uppercase}
+.grid-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 1px;border-radius:3px;background:#F5F5F4;border:1px solid var(--color-border);position:relative;height:30px;font-size:.5rem}
+.grid-cell.empty{background:transparent;border:none}
+.grid-cell-num{font-weight:500;color:var(--color-foreground);z-index:1;line-height:1}
+.grid-cell.today .grid-cell-num{color:var(--color-primary);font-weight:700}
+.grid-cell.future{opacity:.35}
+.grid-cell-value{font-weight:700;font-size:.55rem;color:var(--color-foreground);z-index:1;margin-top:1px;text-shadow:0 0 2px rgba(255,255,255,.8)}
+.grid-cell.lvl-0{background:#F5F5F4}
+.grid-cell.lvl-1{background:#FFEDD5}
+.grid-cell.lvl-2{background:#FDBA74}
+.grid-cell.lvl-3{background:#F97316;color:#fff}
+.grid-cell.lvl-3 .grid-cell-num{color:#fff}
+.grid-cell.lvl-4{background:#C2410C;color:#fff}
+.grid-cell.lvl-4 .grid-cell-num{color:#fff}
+.grid-cell.lvl-5{background:#9A3412;color:#fff}
+.grid-cell.lvl-5 .grid-cell-num{color:#fff}
+.grid-legend{display:flex;align-items:center;gap:4px;font-size:.55rem;color:var(--color-muted-foreground);margin-top:10px;padding-top:8px;border-top:1px solid var(--color-border);flex-wrap:wrap;justify-content:center}
+.grid-legend .swatch{width:10px;height:10px;border-radius:2px;border:1px solid var(--color-border)}
+.grid-legend .swatch.lvl-0{background:#F5F5F4}
+.grid-legend .swatch.lvl-1{background:#FFEDD5}
+.grid-legend .swatch.lvl-2{background:#FDBA74}
+.grid-legend .swatch.lvl-3{background:#F97316}
+.grid-legend .swatch.lvl-4{background:#C2410C}
+.grid-legend .swatch.lvl-5{background:#9A3412}
 
 .mentor-comments{margin:-8px 0 var(--space-lg);background:#F0FDF4;border:1px solid #BBF7D0;border-radius:var(--radius);padding:var(--space-md)}
 .mentor-comments h3{font-size:.95rem;color:#047857;margin-bottom:var(--space-sm);display:flex;align-items:center;gap:8px}
@@ -223,8 +243,13 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .pill.good{background:rgba(5,150,105,.12);border-color:#BBF7D0;color:#047857}
 .backlink{display:inline-flex;align-items:center;gap:6px;color:var(--color-primary);font-weight:600;cursor:pointer;margin-bottom:var(--space-md);text-decoration:none}
 .day-record{background:var(--color-card);border:1px solid var(--color-border);border-radius:var(--radius);padding:var(--space-md);box-shadow:var(--clay-sm);margin-bottom:var(--space-md)}
-.day-record h3{font-size:1.05rem;margin-bottom:4px}
-.day-record .when{font-size:.75rem;color:var(--color-muted-foreground);margin-bottom:var(--space-md)}
+.day-record .dr-head{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.day-record .dr-head h3{font-size:1.05rem;margin:0}
+.day-record .dr-head .when{font-size:.75rem;color:var(--color-muted-foreground);margin:0;flex:1}
+.day-record .dr-chev{flex:0 0 auto;color:var(--color-muted-foreground);transition:transform .15s ease}
+.day-record.collapsed .dr-chev{transform:rotate(-90deg)}
+.day-record .dr-body{margin-top:var(--space-md)}
+.day-record.collapsed .dr-body{display:none}
 .day-record .ans{margin-bottom:var(--space-sm)}
 .day-record .ans .k{font-weight:600;font-size:.85rem}
 .day-record .ans .v{white-space:pre-wrap}
@@ -630,6 +655,7 @@ body.drawer-open{overflow:hidden;}
           </div>
           <div class="ds-body" id="dsBody" hidden></div>
         </div>
+        <div id="awaitApprovalNote" class="note" hidden><strong>Awaiting mentor approval</strong> &ndash; your mentor will review this backdated submission. You will see it marked approved once they confirm it.</div>
         <form id="reflectionForm" autocomplete="off">
           <div class="field">
             <label for="whatIsGodSaying">What is God saying to me through this?</label>
@@ -789,21 +815,24 @@ body.drawer-open{overflow:hidden;}
         <p class="sub" id="mdMeta" style="color:var(--color-muted-foreground);font-size:.85rem"></p>
         <div class="stats" id="mdStats"></div>
         <div class="field md-start-field" style="margin-top:var(--space-sm);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <label for="setStartDate" style="margin:0;font-size:.85rem">Set start date (day 0)</label>
-          <input type="date" id="setStartDate">
+          <label for="setStartDate" style="margin:0;font-size:.85rem">Set start date (day 0) <span style="color:var(--color-muted-foreground);font-size:.75rem">(dd/mm/yyyy)</span></label>
+          <input type="date" id="setStartDate" placeholder="dd/mm/yyyy">
           <button type="button" class="btn btn-secondary btn-sm" id="setStartDateBtn">Set start date</button>
           <p class="sub" id="setStartDateErr" style="color:var(--color-destructive);margin:4px 0 0 0;font-size:.8rem"></p>
         </div>
         <div class="md-calendar">
           <h3>Activity calendar</h3>
-          <div id="mdCalendar" class="heatmap" role="img" aria-label="Submission activity calendar"></div>
-          <div class="heatmap-legend">
-            <span>Less</span>
-            <i class="hm-cell lvl-0"></i>
-            <i class="hm-cell lvl-1"></i>
-            <i class="hm-cell lvl-2"></i>
-            <i class="hm-cell lvl-3"></i>
-            <span>More</span>
+          <p id="mdDateNote" class="date-note"></p>
+          <div id="mdGrid" class="grid" role="img" aria-label="40-day word count grid"></div>
+          <div class="grid-legend">
+            <span>0</span>
+            <i class="swatch lvl-0"></i>
+            <i class="swatch lvl-1"></i>
+            <i class="swatch lvl-2"></i>
+            <i class="swatch lvl-3"></i>
+            <i class="swatch lvl-4"></i>
+            <i class="swatch lvl-5"></i>
+            <span>200+</span>
           </div>
         </div>
         <div class="reassign">
@@ -979,6 +1008,7 @@ body.drawer-open{overflow:hidden;}
     blackpage: "pdp.blackpage",
     comments: "pdp.comments",
     approvals: "pdp.approvals",
+    subapprovals: "pdp.subapprovals",
     session: "pdp.session",
     auth: "pdp.auth",
     draft: "pdp.draft"
@@ -990,6 +1020,18 @@ body.drawer-open{overflow:hidden;}
   function uuid(){ return (hasServer && Utilities) ? "" : (Date.now().toString(36) + Math.random().toString(36).slice(2)); }
 
   function localApprovals(){ return readJSON(LS.approvals, {}); }
+  function localSubApprovals(){ return readJSON(LS.subapprovals, {}); }
+  function localAwaitingApproval(menteeId, currentDay, completed){
+    var approved = {};
+    var sa = localSubApprovals();
+    Object.keys(sa).forEach(function(k){ (sa[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===String(menteeId) && String(a.Approved||'').toLowerCase()==='yes'){ approved[parseInt(a.Day||a.day,10)]=true; } }); });
+    var backdated = {};
+    var ap = localApprovals();
+    Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===String(menteeId) && String(a.Used||'').toLowerCase()==='yes'){ backdated[parseInt(a.Day||a.day,10)]=true; } }); });
+    var out = [];
+    Object.keys(completed||{}).forEach(function(k){ var d=parseInt(k,10); if(d<currentDay && backdated[d] && !approved[d]) out.push(d); });
+    return out.sort(function(a,b){ return a-b; });
+  }
   function parseDateOnlyLocal(v){
     if (v instanceof Date) return v;
     var s = String(v || '');
@@ -1328,7 +1370,7 @@ body.drawer-open{overflow:hidden;}
       var mentorName = mentorRec ? (mentorRec.firstName || "") : "";
       var ap = localApprovals(); var approved = [];
       Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===String(me.id) && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=0&&d<=TOTAL_DAYS) approved.push(d); } }); });
-      return Promise.resolve({ok:true, total:TOTAL_DAYS, completed:completed, completedCount:count, currentDay:current, currentStreak:st.current, longestStreak:st.longest, calendarStreak:cal.current, bestCalendarStreak:cal.longest, lastSubmitDate:cal.lastKey, submittedToday: cal.lastKey===cal.todayKey, streakBroken: cal.broken, firstName:m?m.firstName:"", email:m?m.email:"", mentorEmail:mentorEmail, mentorName:mentorName, approvedBackdates:approved});
+      return Promise.resolve({ok:true, total:TOTAL_DAYS, completed:completed, completedCount:count, currentDay:current, currentStreak:st.current, longestStreak:st.longest, calendarStreak:cal.current, bestCalendarStreak:cal.longest, lastSubmitDate:cal.lastKey, submittedToday: cal.lastKey===cal.todayKey, streakBroken: cal.broken, firstName:m?m.firstName:"", email:m?m.email:"", mentorEmail:mentorEmail, mentorName:mentorName, approvedBackdates:approved, awaitingApproval:localAwaitingApproval(me.id, current, completed)});
     },
     getDay: function(day){
       if(hasServer) return callServer("getMenteeDay", session.token, day);
@@ -1408,7 +1450,7 @@ body.drawer-open{overflow:hidden;}
       var cur = currentDayFromStartLocal(m);
       var ap = localApprovals(); var approved = [];
       Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===menteeId && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=0&&d<=TOTAL_DAYS) approved.push(d); } }); });
-      return Promise.resolve({ok:true, mentee:{ menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt }, responses:responses, comments:flat, progress:{ completed:completed, completedCount:Object.keys(completed).length, currentDay:cur, currentStreak:st.current, longestStreak:st.longest, approvedBackdates:approved }});
+      return Promise.resolve({ok:true, mentee:{ menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt, startDate:m.startDate||null }, responses:responses, comments:flat, progress:{ completed:completed, completedCount:Object.keys(completed).length, currentDay:cur, currentStreak:st.current, longestStreak:st.longest, approvedBackdates:approved, awaitingApproval:localAwaitingApproval(menteeId, cur, completed) }});
     },
     addComment: function(payload){
       if(hasServer) return callServer("addComment", session.token, payload);
@@ -1435,6 +1477,17 @@ body.drawer-open{overflow:hidden;}
       var ap = localApprovals(); ap[payload.menteeId] = ap[payload.menteeId] || [];
       ap[payload.menteeId].push({ ApprovalId: uuid(), MenteeId: payload.menteeId, MentorEmail: session.email, Day: payload.day, CreatedAt: new Date().toISOString(), Used: 'no' });
       writeJSON(LS.approvals, ap);
+      return Promise.resolve({ok:true});
+    },
+    approveSubmission: function(payload){
+      if(hasServer) return callServer("approveSubmission", session.token, payload);
+      var me = localResolve(session.token); if(!me || me.kind!=="mentor") return Promise.resolve({ok:false,error:"Mentor session required."});
+      var sa = localSubApprovals(); sa[payload.menteeId] = sa[payload.menteeId] || [];
+      var existing = null;
+      sa[payload.menteeId].forEach(function(a){ if(parseInt(a.Day||a.day,10)===parseInt(payload.day,10)) existing=a; });
+      if(existing){ existing.Approved = 'yes'; }
+      else { sa[payload.menteeId].push({ ApprovalId: uuid(), MenteeId: payload.menteeId, MentorEmail: session.email, Day: payload.day, CreatedAt: new Date().toISOString(), Approved: 'yes' }); }
+      writeJSON(LS.subapprovals, sa);
       return Promise.resolve({ok:true});
     },
     getMentorActivity: function(){
@@ -1746,7 +1799,7 @@ body.drawer-open{overflow:hidden;}
     if(lede) lede.textContent = "Your 40-day purpose-driven journey continues.";
     if(heroPrimary) heroPrimary.setAttribute("data-nav","mentee");
     if(heroPrimaryLabel) heroPrimaryLabel.textContent = "Open my tracker";
-    if(heroSecondary) heroSecondary.hidden = false;
+    if(heroSecondary) heroSecondary.hidden = true;
     if(quickContinue) quickContinue.setAttribute("data-nav","mentee");
     if(quickLabel) quickLabel.textContent = "Continue reflection";
     var menteesCard = $("homeMenteesCard"); if(menteesCard) menteesCard.hidden = true;
@@ -1962,7 +2015,7 @@ body.drawer-open{overflow:hidden;}
   }
 
   // ---------- Mentee tracker ----------
-  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false, readOnly:false };
+  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false, readOnly:false, approvedBackdates:[], awaitingApproval:[] };
 
   function renderRing(){
     var done = Object.keys(mstate.completed).length;
@@ -1996,15 +2049,17 @@ body.drawer-open{overflow:hidden;}
     var current = mstate.currentDay || 0;
     var completed = mstate.completed || {};
     var approved = {}; (mstate.approvedBackdates||[]).forEach(function(d){ approved[d]=true; });
+    var awaiting = {}; (mstate.awaitingApproval||[]).forEach(function(d){ awaiting[d]=true; });
     for(let d=0; d<=TOTAL_DAYS; d++){
       var b = document.createElement("button");
       b.type = "button"; b.textContent = d; b.setAttribute("role","tab");
-      b.setAttribute("title", completed[d] ? "Completed \u2014 view only" : (d === current ? "Today  –  fill now" : (d < current ? "Backdate  –  needs mentor approval" : "Not yet available")));
+      b.setAttribute("title", completed[d] ? (awaiting[d] ? "Submitted \u2014 awaiting mentor approval" : "Completed \u2014 view only") : (d === current ? "Today  –  fill now" : (d < current ? "Backdate  –  needs mentor approval" : "Not yet available")));
       if(completed[d]) b.classList.add("done");
       else if(d === current) b.classList.add("current");
       else if(d < current && !approved[d]) b.classList.add("locked");
       else if(d < current && approved[d]) b.classList.add("approved");
       else if(d > current) b.classList.add("locked");
+      if(awaiting[d]) b.classList.add("awaiting");
       if(d === mstate.day) b.classList.add("active");
       b.setAttribute("aria-selected", d === mstate.day ? "true":"false");
       b.addEventListener("click", (function(day){
@@ -2068,6 +2123,7 @@ body.drawer-open{overflow:hidden;}
       renderDaySummary(data);
     } else {
       $("daySummary").hidden = true;
+      var an0 = $("awaitApprovalNote"); if(an0) an0.hidden = true;
       $("reflectionForm").hidden = false;
       var restored = false;
       var dm = draftUserMap();
@@ -2110,6 +2166,9 @@ body.drawer-open{overflow:hidden;}
     $("dsTitle").textContent = "Day " + mstate.day + " \u2014 completed";
     body.hidden = true;
     $("dsToggle").setAttribute("aria-expanded","false");
+    var awaiting = (mstate.awaitingApproval||[]).indexOf(mstate.day) >= 0;
+    var note = $("awaitApprovalNote"); if(note) note.hidden = !awaiting;
+    if(awaiting){ $("dsTitle").textContent = "Day " + mstate.day + " \u2014 awaiting approval"; }
     $("daySummary").hidden = false;
   }
   function collect(){
@@ -2176,6 +2235,7 @@ body.drawer-open{overflow:hidden;}
           mstate.completed = p2.completed || {};
           mstate.currentDay = p2.currentDay || 0;
           mstate.approvedBackdates = p2.approvedBackdates || [];
+          mstate.awaitingApproval = p2.awaitingApproval || [];
           if(p2.streakBroken && !mstate.restarted){
             var fp = $("fillPrevBtn"); var prevDay = Math.max(0, (p2.currentDay || 0) - 1);
             if(!mstate.completed[prevDay] && (mstate.approvedBackdates||[]).indexOf(prevDay) >= 0){
@@ -2215,6 +2275,7 @@ body.drawer-open{overflow:hidden;}
       mstate.completed = p.completed || {};
       mstate.currentDay = p.currentDay || 0;
       mstate.approvedBackdates = p.approvedBackdates || [];
+      mstate.awaitingApproval = p.awaitingApproval || [];
       mstate.posts = posts || [];
       if(p.firstName) session.firstName = p.firstName;
       updateGreeting(); renderBlackPage();
@@ -2295,30 +2356,51 @@ body.drawer-open{overflow:hidden;}
       window.scrollTo({ top:0, behavior:"smooth" });
     });
   }
-  function renderHeatmap(container, responses){
+  function countWords(str){ return (str||"").trim().split(/\s+/).filter(Boolean).length; }
+  function renderGrid(container, responses, startDate){
     if(!container) return;
     container.innerHTML = "";
-    var counts = {};
+    var note = $("mdDateNote");
+    var wordCounts = {};
     (responses||[]).forEach(function(r){
       if(r && r.submittedAt){
         var d = new Date(r.submittedAt);
-        if(!isNaN(d.getTime())){ var k = localKey(d); counts[k] = (counts[k]||0) + 1; }
+        if(!isNaN(d.getTime())){
+          var k = localKey(d);
+          var content = [r.whatIsGodSaying, r.howToApply, r.stepTomorrow, r.otherReflections].filter(Boolean).join(" ");
+          wordCounts[k] = (wordCounts[k] || 0) + countWords(content);
+        }
       }
     });
-    var weeks = 18;
     var today = new Date(); today.setHours(0,0,0,0);
-    var start = new Date(today);
-    start.setDate(start.getDate() - (weeks-1)*7);
-    start.setDate(start.getDate() - start.getDay());
+    var start = parseDateOnlyLocal(startDate) || new Date(today.getTime() - 40*86400000);
+    start.setHours(0,0,0,0);
     var todayKey = localKey(today);
-    for(var i=0;i<weeks*7;i++){
-      var day = new Date(start.getTime() + i*86400000);
-      var key = localKey(day);
-      var c = counts[key] || 0;
-      var lvl = c === 0 ? 0 : (c === 1 ? 1 : (c === 2 ? 2 : 3));
-      var cell = document.createElement("i");
-      cell.className = "hm-cell lvl-" + lvl + (key === todayKey ? " today" : "");
-      cell.setAttribute("title", key + (c ? (" \u00b7 " + c + (c > 1 ? " reflections" : " reflection")) : " \u00b7 no activity"));
+    var dowLabels = ["S","M","T","W","T","F","S"];
+    for(var d=0; d<7; d++){
+      var dow = document.createElement("div"); dow.className = "grid-dow"; dow.textContent = dowLabels[d];
+      container.appendChild(dow);
+    }
+    var firstDow = start.getDay();
+    for(var e=0; e<firstDow; e++){
+      var empty = document.createElement("div"); empty.className = "grid-cell empty";
+      container.appendChild(empty);
+    }
+    var fmt = function(dt){ return dt.toLocaleDateString(undefined, {weekday:"short", year:"numeric", month:"short", day:"numeric"}); };
+    var endDate = new Date(start.getTime() + 40*86400000);
+    if(note){ note.innerHTML = "Start (Day 0): <strong>" + fmt(start) + "</strong> &nbsp;\u00b7&nbsp; Expected end (Day 40): <strong>" + fmt(endDate) + "</strong>"; }
+    for(var i=0; i<=40; i++){
+      var dayDate = new Date(start.getTime() + i*86400000);
+      var key = localKey(dayDate);
+      var words = wordCounts[key] || 0;
+      var isToday = key === todayKey;
+      var isFuture = dayDate > today;
+      var lvl = words === 0 ? 0 : (words <= 25 ? 1 : (words <= 50 ? 2 : (words <= 100 ? 3 : (words <= 200 ? 4 : 5))));
+      var cell = document.createElement("div");
+      cell.className = "grid-cell lvl-" + lvl + (isToday ? " today" : "") + (isFuture ? " future" : "");
+      var num = document.createElement("div"); num.className = "grid-cell-num"; num.textContent = i;
+      cell.appendChild(num);
+      cell.setAttribute("title", "Day " + i + " \u00b7 " + key + " \u00b7 " + words + " words");
       container.appendChild(cell);
     }
   }
@@ -2337,7 +2419,7 @@ body.drawer-open{overflow:hidden;}
       d.appendChild(n); d.appendChild(l); stats.appendChild(d);
     });
 
-    renderHeatmap($("mdCalendar"), res.responses || []);
+    renderGrid($("mdGrid"), res.responses || [], m.startDate || m.StartDate);
 
     var currentDay = p.currentDay || 0;
     var approved = {}; (p.approvedBackdates||[]).forEach(function(d){ approved[d]=true; });
@@ -2376,6 +2458,29 @@ body.drawer-open{overflow:hidden;}
       apBox.appendChild(empty);
     }
 
+    // Post-submission approval: a backdated day the mentee has already filled
+    // and submitted. Distinct from the pre-submission backdate approval above.
+    var awaiting = p.awaitingApproval || [];
+    if(awaiting.length){
+      var spTitle = document.createElement("div"); spTitle.className = "stat";
+      spTitle.textContent = "Submitted backdate · approve after submission";
+      apBox.appendChild(spTitle);
+      var spWrap = document.createElement("div"); spWrap.className = "sub"; spWrap.style.margin = "6px 0 2px 0";
+      spWrap.appendChild(document.createTextNode("Approve submitted day: "));
+      awaiting.forEach(function(d){
+        var sb = document.createElement("button"); sb.type="button"; sb.className="btn btn-primary btn-sm"; sb.textContent = "Approve Day "+d;
+        sb.style.marginRight = "6px";
+        sb.addEventListener("click", function(){
+          api.approveSubmission({ menteeId: mentorState.selectedId, day: d }).then(function(res2){
+            if(!res2.ok){ toast(res2.error || "Could not approve"); return; }
+            toast("Approved submission day " + d); openMentee(mentorState.selectedId);
+          });
+        });
+        spWrap.appendChild(sb);
+      });
+      apBox.appendChild(spWrap);
+    }
+
     $("reassignEmail").value = m.mentorEmail || "";
     api.listMentors().then(function(res){
       if(!res.ok) return;
@@ -2401,18 +2506,25 @@ body.drawer-open{overflow:hidden;}
     }
     days.forEach(function(day){
       var r = byDay[day];
-      var card = document.createElement("div"); card.className = "day-record";
+      var isRecent = (day === days[days.length-1]);
+      var card = document.createElement("div"); card.className = "day-record" + (isRecent ? "" : " collapsed");
+      var head = document.createElement("div"); head.className = "dr-head";
       var h = document.createElement("h3"); h.textContent = "Day " + day;
       var when = document.createElement("div"); when.className = "when";
       when.textContent = "Submitted " + (formatDateTime(r.submittedAt) || "\u2014") + (r.updatedAt && r.updatedAt !== r.submittedAt ? (" \u00b7 edited " + formatDateTime(r.updatedAt)) : "");
-      card.appendChild(h); card.appendChild(when);
+      var chev = document.createElement("span"); chev.className = "dr-chev"; chev.setAttribute("aria-hidden","true");
+      chev.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+      head.appendChild(h); head.appendChild(when); head.appendChild(chev);
+      head.addEventListener("click", function(){ card.classList.toggle("collapsed"); });
+      card.appendChild(head);
+      var body = document.createElement("div"); body.className = "dr-body";
 
       function ans(k, v){
         if(!v) return;
         var a = document.createElement("div"); a.className = "ans";
         var kk = document.createElement("div"); kk.className = "k"; kk.textContent = k;
         var vv = document.createElement("div"); vv.className = "v"; vv.textContent = v;
-        a.appendChild(kk); a.appendChild(vv); card.appendChild(a);
+        a.appendChild(kk); a.appendChild(vv); body.appendChild(a);
       }
       ans("What is God saying to me through this?", r.whatIsGodSaying);
       ans("How can I apply this truth today?", r.howToApply);
@@ -2431,7 +2543,7 @@ body.drawer-open{overflow:hidden;}
           toast("Remarks saved"); openMentee(mentorState.selectedId);
         });
       });
-      rm.appendChild(rml); rm.appendChild(rmt); rm.appendChild(rmb); card.appendChild(rm);
+      rm.appendChild(rml); rm.appendChild(rmt); rm.appendChild(rmb); body.appendChild(rm);
 
       var comments = document.createElement("div"); comments.className = "comments";
       (commentsByDay[day]||[]).forEach(function(c){
@@ -2451,7 +2563,8 @@ body.drawer-open{overflow:hidden;}
         });
       });
       add.appendChild(ta); add.appendChild(btn); comments.appendChild(add);
-      card.appendChild(comments);
+      body.appendChild(comments);
+      card.appendChild(body);
       wrap.appendChild(card);
     });
   }
@@ -2729,7 +2842,7 @@ body.drawer-open{overflow:hidden;}
         <h4>Explore</h4>
         <a data-nav="home" href="#home">Home</a>
         <a data-nav="mentee" href="#mentee">Tracker</a>
-        <a data-nav="mentor" href="#mentor">Mentor</a>
+        <a data-nav="mentor" data-role="mentor" href="#mentor">Mentor</a>
         <a data-nav="messages" href="#messages">Messages</a>
         <a data-nav="blackpage" href="#blackpage">Black Page</a>
         <a data-nav="settings" href="#settings">Settings</a>
