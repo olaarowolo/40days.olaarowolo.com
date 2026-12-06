@@ -1,0 +1,320 @@
+<?php
+
+namespace App\Services\Rpc;
+
+use App\Mail\InviteMail;
+use App\Models\BackdateApproval;
+use App\Models\Invite;
+use App\Models\Mentee;
+use App\Models\Mentor;
+use App\Models\MentorComment;
+use App\Models\Response;
+use App\Models\SubmissionApproval;
+use App\Support\Streaks;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+
+class MentorRpc extends Rpc
+{
+    /** createInvite(p) — invite a mentee by email. */
+    public function createInvite(array $args): array
+    {
+        $p = $args[0] ?? [];
+        $token = is_string($args[0] ?? null) ? $args[0] : ($p['token'] ?? null);
+        $session = $this->requireSession($token, 'mentor');
+        $email = strtolower(trim((string) ($p['email'] ?? '')));
+        $name = trim((string) ($p['firstName'] ?? ''));
+        if (strlen($name) < 2) {
+            throw new \InvalidArgumentException('Please enter your name.');
+        }
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \InvalidArgumentException('Please enter a valid email.');
+        }
+        $token = (string) Str::uuid();
+        Invite::create([
+            'invite_id' => (string) Str::uuid(),
+            'token' => $token,
+            'name' => $name,
+            'email' => $email,
+            'mentor_email' => $session['email'],
+            'type' => 'mentee',
+            'start_date' => $p['startDate'] ?? null,
+            'created_at' => now(),
+            'expires_at' => now()->addDays(7),
+            'used' => 'no',
+        ]);
+        Mail::to($email)->queue(new InviteMail($email, $name, $session['email'], $this->appUrl().'?invite='.$token));
+
+        return ['ok' => true, 'email' => $email, 'previewLink' => '?invite='.$token];
+    }
+
+    /** claimInvite(token) — read an invite before sign-up. */
+    public function claimInvite(array $args): array
+    {
+        $invite = Invite::where('token', (string) ($args[0] ?? ''))
+            ->where('type', 'mentee')
+            ->first();
+        if (! $invite || strtolower((string) $invite->used) === 'yes' || $invite->expires_at->lessThanOrEqualTo(now())) {
+            throw new \RuntimeException('This invite link is invalid or has expired.');
+        }
+
+        return [
+            'ok' => true,
+            'firstName' => $invite->name,
+            'email' => $invite->email,
+            'mentorEmail' => $invite->mentor_email,
+            'startDate' => $invite->start_date?->toDateString(),
+        ];
+    }
+
+    /** listMentees(token) — mentor dashboard rows. */
+    public function listMentees(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $mentees = Mentee::where('mentor_email', $session['email'])->get();
+        $responses = Response::whereIn('mentee_id', $mentees->pluck('mentee_id'))->get()->groupBy('mentee_id');
+
+        return [
+            'ok' => true,
+            'mentees' => $mentees->map(function ($m) use ($responses) {
+                $byDay = $this->byDay($responses->get($m->mentee_id, collect()));
+                $stats = Streaks::compute($m->toArray(), $byDay);
+
+                return [
+                    'menteeId' => $m->mentee_id,
+                    'firstName' => $m->name,
+                    'email' => $m->email,
+                    'mentorEmail' => $m->mentor_email,
+                    'createdAt' => $m->created_at?->toISOString(),
+                    'lastAccessAt' => $this->lastActivity($byDay),
+                    'daysDone' => $stats['daysDone'],
+                    'currentStreak' => $stats['current'],
+                    'longestStreak' => $stats['best'],
+                    'currentDay' => Streaks::currentDayFromStart($m->toArray()),
+                ];
+            })->all(),
+        ];
+    }
+
+    /** getMenteeRecord(token, menteeId) */
+    public function getMenteeRecord(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $mentee = Mentee::where('mentee_id', (string) ($args[1] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        $responses = Response::where('mentee_id', $mentee->mentee_id)->get();
+        $comments = MentorComment::where('mentee_id', $mentee->mentee_id)->orderBy('created_at')->get();
+        $byDay = $this->byDay($responses);
+        $completed = [];
+        foreach (array_keys($byDay) as $d) {
+            $completed[(string) $d] = true;
+        }
+        $stats = Streaks::compute($mentee->toArray(), $byDay);
+        $currentDay = Streaks::currentDayFromStart($mentee->toArray());
+
+        return [
+            'ok' => true,
+            'mentee' => [
+                'menteeId' => $mentee->mentee_id,
+                'firstName' => $mentee->name,
+                'email' => $mentee->email,
+                'mentorEmail' => $mentee->mentor_email,
+                'createdAt' => $mentee->created_at?->toISOString(),
+                'lastAccessAt' => $this->lastActivity($responses),
+                'startDate' => $mentee->start_date?->toDateString(),
+            ],
+            'responses' => $responses->map(fn ($r) => $r->toFeArray())->values()->all(),
+            'comments' => $comments->map(fn ($c) => [
+                'day' => (int) $c->day,
+                'comment' => $c->text,
+                'createdAt' => $c->created_at?->toISOString(),
+            ])->all(),
+            'progress' => [
+                'completed' => $completed,
+                'completedCount' => count($completed),
+                'currentDay' => $currentDay,
+                'currentStreak' => $stats['current'],
+                'longestStreak' => $stats['best'],
+                'approvedBackdates' => $this->approvedBackdates($mentee->mentee_id),
+                'awaitingApproval' => $this->pendingSubmissionApprovals($mentee->mentee_id, $currentDay, $completed),
+            ],
+        ];
+    }
+
+    /** addComment(token, payload) */
+    public function addComment(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $payload = $args[1] ?? [];
+        $mentee = Mentee::where('mentee_id', (string) ($payload['menteeId'] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        $text = trim((string) ($payload['comment'] ?? ''));
+        if ($text === '') {
+            throw new \InvalidArgumentException('Comment cannot be empty.');
+        }
+        $comment = MentorComment::create([
+            'comment_id' => (string) Str::uuid(),
+            'mentee_id' => $mentee->mentee_id,
+            'mentor_email' => $session['email'],
+            'day' => (int) ($payload['day'] ?? 0) ?: 0,
+            'text' => $text,
+            'created_at' => now(),
+        ]);
+        $this->notifyMentee($session['email'], $mentee->email, $mentee->mentee_id, 'Your mentor left a comment on day '.($comment->day ?: '-').': '.$text, true);
+
+        return [
+            'ok' => true,
+            'comment' => [
+                'CommentId' => $comment->comment_id,
+                'MenteeId' => $comment->mentee_id,
+                'MentorEmail' => $comment->mentor_email,
+                'Day' => $comment->day,
+                'Text' => $comment->text,
+                'CreatedAt' => $comment->created_at?->toISOString(),
+            ],
+        ];
+    }
+
+    /** saveMentorRemark(token, payload) */
+    public function saveMentorRemark(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $payload = $args[1] ?? [];
+        $mentee = Mentee::where('mentee_id', (string) ($payload['menteeId'] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        $response = Response::where('mentee_id', $mentee->mentee_id)
+            ->where('day', (int) ($payload['day'] ?? 0))
+            ->first();
+        if (! $response) {
+            throw new \RuntimeException('No reflection found for this day.');
+        }
+        $response->update(['remarks' => (string) ($payload['remarks'] ?? ''), 'updated_at' => now()]);
+
+        return ['ok' => true];
+    }
+
+    /** reassignMentee(token, payload) */
+    public function reassignMentee(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $payload = $args[1] ?? [];
+        $mentee = Mentee::where('mentee_id', (string) ($payload['menteeId'] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        $newMentorEmail = strtolower(trim((string) ($payload['mentorEmail'] ?? '')));
+        if (! $this->mentorByEmail($newMentorEmail)) {
+            throw new \RuntimeException('New mentor not found.');
+        }
+        $mentee->update(['mentor_email' => $newMentorEmail]);
+
+        return ['ok' => true, 'mentorEmail' => $newMentorEmail];
+    }
+
+    /** approveBackdate(token, payload) — permission to fill a past day. */
+    public function approveBackdate(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $payload = $args[1] ?? [];
+        $mentee = Mentee::where('mentee_id', (string) ($payload['menteeId'] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        $day = (int) ($payload['day'] ?? -1);
+        if ($day < 0 || $day > Streaks::JOURNEY_DAYS) {
+            throw new \InvalidArgumentException('Invalid day.');
+        }
+        $currentDay = Streaks::currentDayFromStart($mentee->toArray());
+        if ($day >= $currentDay) {
+            throw new \RuntimeException('Only past days can be approved for backdating.');
+        }
+        if (BackdateApproval::where('mentee_id', $mentee->mentee_id)->where('day', $day)->where('used', '!=', 'yes')->exists()) {
+            throw new \RuntimeException('Day '.$day.' already has a pending approval.');
+        }
+        BackdateApproval::create([
+            'approval_id' => (string) Str::uuid(),
+            'mentee_id' => $mentee->mentee_id,
+            'mentor_email' => $session['email'],
+            'day' => $day,
+            'created_at' => now(),
+            'used' => 'no',
+        ]);
+        $this->notifyMentee($session['email'], $mentee->email, $mentee->mentee_id, 'Your mentor approved backdating day '.$day.'. Fill it before it is used.', true);
+
+        return ['ok' => true];
+    }
+
+    /** approveSubmission(token, payload) — post-submission approval of a backdated day. */
+    public function approveSubmission(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $payload = $args[1] ?? [];
+        $mentee = Mentee::where('mentee_id', (string) ($payload['menteeId'] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        $day = (int) ($payload['day'] ?? -1);
+        $currentDay = Streaks::currentDayFromStart($mentee->toArray());
+        if (! ($day >= 0 && $day < $currentDay)) {
+            throw new \RuntimeException('Only submitted past days can be approved.');
+        }
+        if (! Response::where('mentee_id', $mentee->mentee_id)->where('day', $day)->exists()) {
+            throw new \RuntimeException('No submission found for day '.$day.'.');
+        }
+        $existing = SubmissionApproval::where('mentee_id', $mentee->mentee_id)->where('day', $day)->first();
+        if ($existing) {
+            $existing->update(['approved' => 'yes']);
+        } else {
+            SubmissionApproval::create([
+                'approval_id' => (string) Str::uuid(),
+                'mentee_id' => $mentee->mentee_id,
+                'mentor_email' => $session['email'],
+                'day' => $day,
+                'created_at' => now(),
+                'approved' => 'yes',
+            ]);
+        }
+        $this->notifyMentee($session['email'], $mentee->email, $mentee->mentee_id, 'Your mentor approved your day '.$day.' submission.', true);
+
+        return ['ok' => true, 'day' => $day];
+    }
+
+    /** setStartDate(token, payload) */
+    public function setStartDate(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $payload = $args[1] ?? [];
+        $mentee = Mentee::where('mentee_id', (string) ($payload['menteeId'] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        $parsed = Streaks::parseStartDate($payload['startDate'] ?? null);
+        if (! $parsed) {
+            throw new \InvalidArgumentException('Invalid start date.');
+        }
+        $mentee->update(['start_date' => $parsed->toDateString()]);
+        $this->notifyMentee($session['email'], $mentee->email, $mentee->mentee_id, 'Your mentor set your journey start date to '.$parsed->format('D M j Y').'.', true);
+
+        return ['ok' => true, 'startDate' => $parsed->toISOString()];
+    }
+
+    /** getMentorActivity(token) — bulk step-for-tomorrow feed. */
+    public function getMentorActivity(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $mentees = Mentee::where('mentor_email', $session['email'])->get();
+        $names = $mentees->pluck('name', 'mentee_id');
+        $responses = Response::whereIn('mentee_id', $names->keys())->orderBy('updated_at')->get();
+
+        return [
+            'ok' => true,
+            'activity' => $responses->map(fn ($r) => [
+                'menteeId' => $r->mentee_id,
+                'firstName' => $names[$r->mentee_id] ?? '',
+                'day' => $r->day,
+                'stepTomorrow' => $r->q3 ?? '',
+                'submittedAt' => $r->submitted_at?->toISOString(),
+                'updatedAt' => $r->updated_at?->toISOString(),
+            ])->values()->all(),
+        ];
+    }
+
+    private function assertOwns(array $session, ?Mentee $mentee): void
+    {
+        if (! $mentee || strtolower((string) $mentee->mentor_email) !== strtolower((string) $session['email'])) {
+            throw new \RuntimeException('Not authorized.');
+        }
+    }
+}
