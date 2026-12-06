@@ -531,11 +531,11 @@
       return Promise.resolve({ok:true, activity:activity});
     },
     sendManualReminder: function(p){
-      if(hasServer) return callServer("sendManualReminder", { token: session.token, menteeId: p.menteeId });
+      if(hasServer) return callServer("sendManualReminder", session.token, p.menteeId);
       return Promise.resolve({ok:false, error:"Reminders require the server."});
     },
     delistMentee: function(p){
-      if(hasServer) return callServer("delistMentee", { token: session.token, menteeId: p.menteeId, pin: p.pin });
+      if(hasServer) return callServer("delistMentee", session.token, { menteeId: p.menteeId, pin: p.pin });
       return Promise.resolve({ok:false, error:"Delisting requires the server."});
     },
     getMessages: function(){
