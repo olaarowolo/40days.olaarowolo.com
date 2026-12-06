@@ -1390,7 +1390,7 @@
       actions.appendChild(remind);
     }
     if(m.status === "active"){
-      var delist = document.createElement("button"); delist.type = "button"; delist.className = "btn btn-ghost btn-sm"; delist.textContent = "Delist";
+      var delist = document.createElement("button"); delist.type = "button"; delist.className = "btn btn-danger btn-sm"; delist.textContent = "Delist";
       delist.addEventListener("click", function(ev){
         ev.stopPropagation();
         var pin = window.prompt("Delisting " + (m.firstName || "this mentee") + " archives their journey and blocks their login. Enter YOUR mentor PIN to confirm:");
