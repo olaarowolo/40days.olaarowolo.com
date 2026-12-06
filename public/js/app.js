@@ -1175,7 +1175,7 @@
     function ans(k, v){
       if(!v) return;
       var a = document.createElement("div"); a.className = "ds-ans";
-      var kk = document.createElement("div"); kk.className = "k"; kk.textContent = k;
+      var kk = document.createElement("h2"); kk.className = "k"; kk.textContent = k;
       var vv = document.createElement("div"); vv.className = "v"; vv.textContent = v;
       a.appendChild(kk); a.appendChild(vv); body.appendChild(a);
     }
@@ -1611,7 +1611,7 @@
       function ans(k, v){
         if(!v) return;
         var a = document.createElement("div"); a.className = "ans";
-        var kk = document.createElement("div"); kk.className = "k"; kk.textContent = k;
+        var kk = document.createElement("h2"); kk.className = "k"; kk.textContent = k;
         var vv = document.createElement("div"); vv.className = "v"; vv.textContent = v;
         a.appendChild(kk); a.appendChild(vv); body.appendChild(a);
       }

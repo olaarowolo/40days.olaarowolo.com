@@ -58,15 +58,18 @@
         <div id="awaitApprovalNote" class="note" hidden><strong>Awaiting mentor approval</strong> &ndash; your mentor will review this backdated submission. You will see it marked approved once they confirm it.</div>
         <form id="reflectionForm" autocomplete="off">
           <div class="field">
-            <label for="whatIsGodSaying">What is God saying to me through this?</label>
+            <h2 class="q-title">What is God saying to me through this?</h2>
+            <label class="sr-only" for="whatIsGodSaying">What is God saying to me through this?</label>
             <textarea id="whatIsGodSaying" placeholder="Draft your response here"></textarea>
           </div>
           <div class="field">
-            <label for="howToApply">How can I apply this truth today?</label>
+            <h2 class="q-title">How can I apply this truth today?</h2>
+            <label class="sr-only" for="howToApply">How can I apply this truth today?</label>
             <textarea id="howToApply" placeholder="Draft your response here"></textarea>
           </div>
           <div class="field q3field">
-            <label for="stepTomorrow">What step can I take tomorrow to align more with my purpose?</label>
+            <h2 class="q-title">What step can I take tomorrow to align more with my purpose?</h2>
+            <label class="sr-only" for="stepTomorrow">What step can I take tomorrow to align more with my purpose?</label>
             <textarea id="stepTomorrow" placeholder="Draft your response here"></textarea>
             <div class="share-row">
               <span class="tip">Double-check this answer, then share it below.</span>
@@ -77,7 +80,8 @@
             </div>
           </div>
           <div class="field">
-            <label for="otherReflections">Other reflections</label>
+            <h2 class="q-title">Other reflections</h2>
+            <label class="sr-only" for="otherReflections">Other reflections</label>
             <textarea id="otherReflections" placeholder="Draft your response here"></textarea>
           </div>
           <div class="mentor-comments" id="mentorComments" hidden>
