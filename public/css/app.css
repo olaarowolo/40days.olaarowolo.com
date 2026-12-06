@@ -144,6 +144,10 @@ textarea:focus,input:focus{outline:none;border-color:var(--color-primary);box-sh
 .grid-cell.empty{background:transparent;border:none}
 .grid-cell-num{font-weight:500;color:var(--color-foreground);z-index:1;line-height:1}
 .grid-cell.today .grid-cell-num{color:var(--color-primary);font-weight:700}
+.grid-cell.clickable{cursor:pointer}
+.grid-cell.clickable:hover,.grid-cell.clickable:focus-visible{outline:2px solid var(--color-primary);outline-offset:1px}
+.day-record.flash{animation:dr-flash 1.2s ease}
+@keyframes dr-flash{0%{box-shadow:0 0 0 3px var(--color-primary)}100%{box-shadow:var(--clay-sm)}}
 .grid-cell.future{opacity:.35}
 .grid-cell-value{font-weight:700;font-size:.55rem;color:var(--color-foreground);z-index:1;margin-top:1px;text-shadow:0 0 2px rgba(255,255,255,.8)}
 .grid-cell.lvl-0{background:#F5F5F4}

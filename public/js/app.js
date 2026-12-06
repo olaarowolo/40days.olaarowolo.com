@@ -1461,7 +1461,7 @@
     var fmt = function(dt){ return dt.toLocaleDateString(undefined, {weekday:"short", year:"numeric", month:"short", day:"numeric"}); };
     var endDate = new Date(start.getTime() + 40*86400000);
     if(note){ note.innerHTML = "Start (Day 0): <strong>" + fmt(start) + "</strong> &nbsp;\u00b7&nbsp; Expected end (Day 40): <strong>" + fmt(endDate) + "</strong>"; }
-    for(var i=0; i<=40; i++){
+    for(let i=0; i<=40; i++){
       var dayDate = new Date(start.getTime() + i*86400000);
       var key = localKey(dayDate);
       var words = wordCounts[key] || 0;
@@ -1473,6 +1473,22 @@
       var num = document.createElement("div"); num.className = "grid-cell-num"; num.textContent = i;
       cell.appendChild(num);
       cell.setAttribute("title", "Day " + i + " \u00b7 " + key + " \u00b7 " + words + " words");
+      if(words > 0 && !isFuture){
+        cell.classList.add("clickable");
+        cell.setAttribute("role", "button");
+        cell.setAttribute("tabindex", "0");
+        var open = function(){
+          var card = document.querySelector('#mdRecords .day-record[data-day="' + i + '"]');
+          if(!card){ toast("No submission for Day " + i); return; }
+          card.classList.remove("collapsed");
+          try { card.scrollIntoView({ behavior:"smooth", block:"center" }); } catch(e){ card.scrollIntoView(); }
+          card.classList.remove("flash");
+          void card.offsetWidth;
+          card.classList.add("flash");
+        };
+        cell.addEventListener("click", open);
+        cell.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); open(); } });
+      }
       container.appendChild(cell);
     }
   }
@@ -1580,6 +1596,7 @@
       var r = byDay[day];
       var isRecent = (day === days[days.length-1]);
       var card = document.createElement("div"); card.className = "day-record" + (isRecent ? "" : " collapsed");
+      card.setAttribute("data-day", day);
       var head = document.createElement("div"); head.className = "dr-head";
       var h = document.createElement("h3"); h.textContent = "Day " + day;
       var when = document.createElement("div"); when.className = "when";
