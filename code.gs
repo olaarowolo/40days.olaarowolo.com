@@ -119,10 +119,17 @@ function seedSampleResponses_() {
 
 function installDailyTrigger_() {
   var existing = ScriptApp.getProjectTriggers();
-  var has = existing.some(function (t) { return t.getHandlerFunction() === 'sendDailyReminders'; });
-  if (!has) {
-    ScriptApp.newTrigger('sendDailyReminders').timeBased().everyDays(1).atHour(CONFIG.REMINDER_HOUR).create();
-  }
+  var handlers = ['sendDailyReminders', 'sendBrokenStreakReminder6h', 'sendBrokenStreakReminder3h', 'sendBrokenStreakReminder1h', 'sendStreakBrokenNotification'];
+  handlers.forEach(function (name) {
+    var has = existing.some(function (t) { return t.getHandlerFunction() === name; });
+    if (!has) {
+      var hour = name === 'sendDailyReminders' ? CONFIG.REMINDER_HOUR
+        : name === 'sendBrokenStreakReminder6h' ? 18
+        : name === 'sendBrokenStreakReminder3h' ? 21
+        : name === 'sendBrokenStreakReminder1h' ? 23 : 1;
+      ScriptApp.newTrigger(name).timeBased().everyDays(1).atHour(hour).create();
+    }
+  });
 }
 
 // ----------------------------- STORAGE HELPERS ------------------------------
@@ -420,16 +427,25 @@ function emailInvite_(to, name, mentorEmail, link) {
     'Accept invite: ' + link + ' (expires in 7 days)');
 }
 
-function emailReminder_(to, name, streak, daysDone, link) {
+function emailReminder_(to, name, streak, daysDone, link, hoursLeft) {
   var tiles = '';
-  for (var i = 1; i <= 5; i++) {
-    var color = i <= Math.min(streak, 5) ? '#059669' : '#FAEEE1';
-    tiles += '<td width="40" height="40" align="center" style="background:' + color +
-      ';color:#ffffff;border-radius:8px;font-weight:bold;">' + i + '</td><td width="8"></td>';
+  for (var i = 1; i <= 40; i++) {
+    var done = i <= daysDone;
+    var current = i === daysDone + 1;
+    var color = done ? '#059669' : '#FAEEE1';
+    tiles += '<td width="5%" height="24" align="center" style="background:' + color +
+      ';border-radius:3px;' + (current ? 'outline:2px solid #D97706;outline-offset:1px;' : '') + '"></td>';
+    if (i === 20) tiles += '</tr><tr>';
+  }
+  var countdown = '';
+  if (hoursLeft) {
+    var label = hoursLeft === 1 ? '1 hour' : hoursLeft + ' hours';
+    countdown = '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:15px;color:#DC2626;font-weight:600;line-height:1.6;">\u23F1 Only ' + label + ' left today to restart your journey or backdate the missed day before it locks.</p>';
   }
   var html = emailShell_('Day ' + (daysDone + 1) + ' awaits, ' + name, 'Keep your streak going',
     '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">Current streak: <strong style="color:#059669;">' + streak + '</strong> days. Days done: <strong>' + daysDone + '/40</strong>.</p>' +
-    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;"><tr>' + tiles + '</tr></table>' +
+    countdown +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="2" style="margin:0 0 20px;table-layout:fixed;"><tr>' + tiles + '</tr></table>' +
     emailButton_(link, 'Continue today') +
     '<p style="margin:24px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
     '<p style="margin:0 0 10px;font-family:\'Nunito Sans\',sans-serif;font-size:13px;color:#475569;line-height:1.7;">Continue your growth with <strong style="color:#D97706;">Beyond Success</strong>, a 7-week leadership programme facilitated by Dr. Olasunkanmi Arowolo, built on "Transformation Tables" &ndash; small groups that meet weekly to grow in Attitude, Personal Growth, Priorities, Relationships, and Significance. Keep going beyond 40 days and earn a certificate signed by John Maxwell.</p>' +
@@ -1120,6 +1136,73 @@ function sendDailyReminders() {
       Type: 'magic', CreatedAt: now_(), ExpiresAt: new Date(Date.now() + CONFIG.MAGIC_TTL_MS), Used: 'no'
     });
     emailReminder_(m.Email, m.Name, stats.current, stats.daysDone, url + '?magic=' + token);
+  });
+}
+
+// Escalating recovery reminders for mentees whose streak is already broken.
+// Scheduled at 18:00 (6h), 21:00 (3h) and 23:00 (1h) before end of day.
+function emailStreakBroken_(to, name, daysDone, link, hoursLeft) {
+  var countdown = '';
+  var title, subtitle, body, subject, text;
+  if (hoursLeft) {
+    var label = hoursLeft === 1 ? '1 hour' : hoursLeft + ' hours';
+    countdown = '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:15px;color:#DC2626;font-weight:600;line-height:1.6;">\u23F1 Only ' + label + ' left today to keep your streak going before it locks (or ask your mentor to approve backdating for an extenuating circumstance).</p>';
+    title = 'Keep your streak going, ' + name;
+    subtitle = 'Do not let your streak break';
+    body = '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">You have <strong style="color:#059669;">' + daysDone + ' days done</strong> so far. <strong style="color:#DC2626;">Do not let your streak break</strong> &ndash; keep going today and stay on track.</p>' +
+      countdown +
+      '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#475569;line-height:1.6;">Days done: <strong>' + daysDone + '/40</strong>. A fresh start is one click away.</p>';
+    subject = 'Keep your 40 Days streak going';
+    text = 'Days done ' + daysDone + '/40. Continue: ' + link;
+  } else {
+    title = 'Your streak was broken, ' + name;
+    subtitle = 'It is not the end of the work';
+    body = '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:16px;color:#0F172A;line-height:1.6;">Your <strong style="color:#DC2626;">' + daysDone + '-day streak was broken</strong> because a day was missed. <strong>It is not the end of the work</strong> &ndash; you can restart your journey today, or discuss an extenuating circumstance with your mentor for backdate approval.</p>' +
+      '<p style="margin:0 0 16px;font-family:\'Nunito Sans\',sans-serif;font-size:14px;color:#475569;line-height:1.6;">Days done so far: <strong>' + daysDone + '/40</strong>. A fresh start is one click away.</p>';
+    subject = 'Your 40 Days streak was broken';
+    text = 'Your streak was broken (' + daysDone + ' days done). Restart or discuss an extenuating circumstance with your mentor: ' + link;
+  }
+  var html = emailShell_(title, subtitle,
+    body +
+    emailButton_(link, hoursLeft ? 'Continue today' : 'Restart today') +
+    '<p style="margin:24px 0 0;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;color:#B45309;">Keep going beyond 40 days</p>' +
+    '<p style="margin:0 0 0;"><a href="https://olaarowolo.com/beyond-success" style="display:inline-block;background:#D97706;color:#000000;text-decoration:none;font-family:\'Nunito Sans\',sans-serif;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Join the next cohort</a></p>');
+  sendEmail_(to, subject, html, text);
+}
+
+function sendBrokenStreakReminder6h() { sendBrokenStreakReminders_(6); }
+function sendBrokenStreakReminder3h() { sendBrokenStreakReminders_(3); }
+function sendStreakBrokenNotification() {
+  var url = webAppUrl_();
+  readAll_('Mentees').forEach(function (m) {
+    var responses = readAll_('Responses').filter(function (r) { return r.MenteeId === m.MenteeId; });
+    var byDay = {};
+    responses.forEach(function (r) { byDay[r.Day] = r; });
+    var stats = computeStreaks_(m, byDay);
+    if (!stats.broken) return;
+    var token = newId_();
+    appendRow_('Invites', {
+      InviteId: newId_(), Token: token, Name: '', Email: m.Email, MentorEmail: '',
+      Type: 'magic', CreatedAt: now_(), ExpiresAt: new Date(Date.now() + CONFIG.MAGIC_TTL_MS), Used: 'no'
+    });
+    emailStreakBroken_(m.Email, m.Name, stats.daysDone, url + '?magic=' + token);
+  });
+}
+
+function sendBrokenStreakReminders_(hoursLeft) {
+  var url = webAppUrl_();
+  readAll_('Mentees').forEach(function (m) {
+    var responses = readAll_('Responses').filter(function (r) { return r.MenteeId === m.MenteeId; });
+    var byDay = {};
+    responses.forEach(function (r) { byDay[r.Day] = r; });
+    var stats = computeStreaks_(m, byDay);
+    if (!stats.broken) return;
+    var token = newId_();
+    appendRow_('Invites', {
+      InviteId: newId_(), Token: token, Name: '', Email: m.Email, MentorEmail: '',
+      Type: 'magic', CreatedAt: now_(), ExpiresAt: new Date(Date.now() + CONFIG.MAGIC_TTL_MS), Used: 'no'
+    });
+    emailStreakBroken_(m.Email, m.Name, stats.daysDone, url + '?magic=' + token, hoursLeft);
   });
 }
 
