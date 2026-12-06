@@ -55,6 +55,7 @@ class RpcController extends Controller
         'approveSubmission' => ['mentor', 'approveSubmission'],
         'setStartDate' => ['mentor', 'setStartDate'],
         'getMentorActivity' => ['mentor', 'getMentorActivity'],
+        'sendManualReminder' => ['mentor', 'sendManualReminder'],
     ];
 
     public function __invoke(Request $request, string $function): JsonResponse

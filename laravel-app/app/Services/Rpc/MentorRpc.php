@@ -3,6 +3,8 @@
 namespace App\Services\Rpc;
 
 use App\Mail\InviteMail;
+use App\Mail\ReminderMail;
+use App\Mail\StreakBrokenMail;
 use App\Models\BackdateApproval;
 use App\Models\Invite;
 use App\Models\Mentee;
@@ -10,6 +12,7 @@ use App\Models\Mentor;
 use App\Models\MentorComment;
 use App\Models\Response;
 use App\Models\SubmissionApproval;
+use App\Support\Reminders;
 use App\Support\Streaks;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -91,9 +94,48 @@ class MentorRpc extends Rpc
                     'currentStreak' => $stats['current'],
                     'longestStreak' => $stats['best'],
                     'currentDay' => Streaks::currentDayFromStart($m->toArray()),
+                    'submittedToday' => isset($byDay[Streaks::currentDayFromStart($m->toArray())]),
                 ];
             })->all(),
         ];
+    }
+
+    /** sendManualReminder(token, menteeId) — nudge a mentee who has not submitted today. */
+    public function sendManualReminder(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $mentee = Mentee::where('mentee_id', (string) ($args[1] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+
+        $byDay = Reminders::byDay($mentee);
+        $currentDay = Streaks::currentDayFromStart($mentee->toArray());
+        if (isset($byDay[$currentDay])) {
+            throw new \RuntimeException($mentee->name.' has already submitted for today.');
+        }
+
+        $stats = Streaks::compute($mentee->toArray(), $byDay);
+        if ($stats['broken']) {
+            // Broken streak: send the recovery nudge instead of the daily reminder.
+            Mail::to($mentee->email)->queue(new StreakBrokenMail(
+                $mentee->email,
+                $mentee->name,
+                $stats['daysDone'],
+                Reminders::magicLink($mentee),
+                3
+            ));
+
+            return ['ok' => true, 'email' => $mentee->email, 'day' => $currentDay, 'kind' => 'broken-streak'];
+        }
+
+        Mail::to($mentee->email)->queue(new ReminderMail(
+            $mentee->email,
+            $mentee->name,
+            $stats['current'],
+            $stats['daysDone'],
+            Reminders::magicLink($mentee)
+        ));
+
+        return ['ok' => true, 'email' => $mentee->email, 'day' => $currentDay, 'kind' => 'daily'];
     }
 
     /** getMenteeRecord(token, menteeId) */

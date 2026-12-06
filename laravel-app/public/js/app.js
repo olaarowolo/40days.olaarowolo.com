@@ -530,6 +530,10 @@
       });
       return Promise.resolve({ok:true, activity:activity});
     },
+    sendManualReminder: function(p){
+      if(hasServer) return callServer("sendManualReminder", { token: session.token, menteeId: p.menteeId });
+      return Promise.resolve({ok:false, error:"Reminders require the server."});
+    },
     getMessages: function(){
       if(hasServer) return callServer("getMessages", session.token);
       return Promise.resolve({ok:true, messages:[]});
@@ -1361,10 +1365,24 @@
       row.appendChild(pill(m.daysDone + "/40 days", m.daysDone>0));
       row.appendChild(pill("Streak " + (m.currentStreak||0), (m.currentStreak||0)>0));
       row.appendChild(pill("Best " + (m.longestStreak||0), false));
+      row.appendChild(pill(m.submittedToday ? "Submitted today" : "Not submitted today", !!m.submittedToday));
       var actions = document.createElement("div"); actions.className = "mentee-actions";
       var open = document.createElement("button"); open.type = "button"; open.className = "btn btn-primary btn-sm"; open.textContent = "Open";
       open.addEventListener("click", function(ev){ ev.stopPropagation(); openMentee(m.menteeId); });
       actions.appendChild(open);
+      if(!m.submittedToday){
+        var remind = document.createElement("button"); remind.type = "button"; remind.className = "btn btn-ghost btn-sm"; remind.textContent = "Send reminder";
+        remind.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          remind.disabled = true; remind.textContent = "Sending\\u2026";
+          api.sendManualReminder({ menteeId: m.menteeId }).then(function(r){
+            if(r && r.ok){ toast("Reminder sent to " + (m.firstName || "mentee")); }
+            else { toast((r && r.error) || "Could not send reminder"); }
+            remind.disabled = false; remind.textContent = "Send reminder";
+          }).catch(function(){ toast("Could not send reminder"); remind.disabled = false; remind.textContent = "Send reminder"; });
+        });
+        actions.appendChild(remind);
+      }
       card.appendChild(h); card.appendChild(em); card.appendChild(row); card.appendChild(actions);
       card.addEventListener("click", function(){ openMentee(m.menteeId); });
       card.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openMentee(m.menteeId); } });
