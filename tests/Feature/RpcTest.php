@@ -105,7 +105,7 @@ class RpcTest extends TestCase
         $this->assertNotNull($res['submittedAt']);
 
         $this->assertDatabaseHas('responses', ['mentee_id' => 'mentee-1', 'day' => 0, 'q1' => 'a']);
-        Mail::assertQueued(MentorActivityMail::class, fn ($m) => $m->recipient === 'mara@example.com' && $m->day === 0);
+        Mail::assertSent(MentorActivityMail::class, fn ($m) => $m->recipient === 'mara@example.com' && $m->day === 0);
 
         $res = $this->rpc('saveMenteeDay', [$token, ['day' => 0, 'whatIsGodSaying' => 'again']]);
         $this->assertFalse($res['ok']);
@@ -214,7 +214,7 @@ class RpcTest extends TestCase
         $this->rpc('requestPinReset', [['email' => 'grace@example.com']]);
         $this->assertNotNull(PinReset::get('grace@example.com'));
         $tempPin = null;
-        Mail::assertQueued(PinResetMail::class, function ($m) use (&$tempPin) {
+        Mail::assertSent(PinResetMail::class, function ($m) use (&$tempPin) {
             $tempPin = $m->tempPin;
 
             return true;

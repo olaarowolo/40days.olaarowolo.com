@@ -4,13 +4,12 @@ namespace App\Mail;
 
 use App\Support\EmailShell;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class InviteMail extends Mailable implements ShouldQueue
+class InviteMail extends Mailable
 {
     use Queueable, SerializesModels;
 

@@ -1787,7 +1787,7 @@
         btn.disabled = false;
         if(!res.ok){ $("inviteErr").textContent = res.error || "Could not send invite."; return; }
         $("invName").value = ""; $("invEmail").value = "";
-        toast(res.previewLink ? ("Invite created: " + res.previewLink) : ("Invite sent to " + res.email));
+        toast(res.previewLink ? ("Invite created - email sent to " + res.email + ". Link: " + res.previewLink) : ("Invite email sent to " + res.email));
       });
     });
 

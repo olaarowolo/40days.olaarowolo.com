@@ -124,7 +124,7 @@ class MenteeRpc extends Rpc
 
         $byDay = $this->byDay(Response::where('mentee_id', $mentee->mentee_id)->get());
         $stats = Streaks::compute($mentee->toArray(), $byDay);
-        Mail::to($mentee->mentor_email)->queue(new MentorActivityMail(
+        Mail::to($mentee->mentor_email)->send(new MentorActivityMail(
             $mentee->mentor_email,
             $mentee->name,
             $day,
@@ -288,7 +288,7 @@ class MenteeRpc extends Rpc
             'created_at' => now(),
             'read_flag' => 'no',
         ]);
-        Mail::to($mentee->mentor_email)->queue(new MessageMail($mentee->mentor_email, $mentee->name, $body));
+        Mail::to($mentee->mentor_email)->send(new MessageMail($mentee->mentor_email, $mentee->name, $body));
 
         return ['ok' => true];
     }

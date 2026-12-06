@@ -65,7 +65,7 @@ abstract class Rpc
         ]);
         if (! $alreadySent) {
             $fromName = $this->mentorByEmail($fromEmail)?->name ?? $fromEmail;
-            Mail::to($toEmail)->queue(new MessageMail($toEmail, $fromName, $body));
+            Mail::to($toEmail)->send(new MessageMail($toEmail, $fromName, $body));
         }
 
         return ['ok' => true];

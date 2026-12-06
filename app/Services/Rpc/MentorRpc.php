@@ -46,7 +46,7 @@ class MentorRpc extends Rpc
             'expires_at' => now()->addDays(7),
             'used' => 'no',
         ]);
-        Mail::to($email)->queue(new InviteMail($email, $name, $session['email'], $this->appUrl().'?invite='.$token));
+        Mail::to($email)->send(new InviteMail($email, $name, $session['email'], $this->appUrl().'?invite='.$token));
 
         return ['ok' => true, 'email' => $email, 'previewLink' => '?invite='.$token];
     }
@@ -116,7 +116,7 @@ class MentorRpc extends Rpc
         $stats = Streaks::compute($mentee->toArray(), $byDay);
         if ($stats['broken']) {
             // Broken streak: send the recovery nudge instead of the daily reminder.
-            Mail::to($mentee->email)->queue(new StreakBrokenMail(
+            Mail::to($mentee->email)->send(new StreakBrokenMail(
                 $mentee->email,
                 $mentee->name,
                 $stats['daysDone'],
@@ -127,7 +127,7 @@ class MentorRpc extends Rpc
             return ['ok' => true, 'email' => $mentee->email, 'day' => $currentDay, 'kind' => 'broken-streak'];
         }
 
-        Mail::to($mentee->email)->queue(new ReminderMail(
+        Mail::to($mentee->email)->send(new ReminderMail(
             $mentee->email,
             $mentee->name,
             $stats['current'],

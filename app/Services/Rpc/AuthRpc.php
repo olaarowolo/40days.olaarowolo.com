@@ -64,7 +64,7 @@ class AuthRpc extends Rpc
         if (! empty($p['inviteToken'])) {
             $invite->update(['used' => 'yes']);
         }
-        Mail::to($email)->queue(new WelcomeMail($email, $name, $mentorEmail));
+        Mail::to($email)->send(new WelcomeMail($email, $name, $mentorEmail));
 
         return [
             'ok' => true,
@@ -112,7 +112,7 @@ class AuthRpc extends Rpc
         if (! Pins::verify($pin, $record->salt, $record->pin_hash)) {
             $locked = Lockout::recordFailure($role, $email);
             if ($locked) {
-                Mail::to($email)->queue(new PinLockedMail($email, (string) ($record->name ?? '')));
+                Mail::to($email)->send(new PinLockedMail($email, (string) ($record->name ?? '')));
             }
             throw new \RuntimeException('Invalid credentials.');
         }
@@ -189,7 +189,7 @@ class AuthRpc extends Rpc
             'expires_at' => now()->addMinutes(15),
             'used' => 'no',
         ]);
-        Mail::to($email)->queue(new LoginLinkMail($email, $this->appUrl().'?magic='.$token));
+        Mail::to($email)->send(new LoginLinkMail($email, $this->appUrl().'?magic='.$token));
 
         return ['ok' => true, 'previewLink' => '?magic='.$token];
     }
@@ -234,7 +234,7 @@ class AuthRpc extends Rpc
             $cred = Pins::hash($tempPin);
             PinReset::set($email, $cred['hash'], $cred['salt'], $role);
             Lockout::clear($role, $email);
-            Mail::to($email)->queue(new PinResetMail($email, (string) ($record->name ?? ''), $tempPin));
+            Mail::to($email)->send(new PinResetMail($email, (string) ($record->name ?? ''), $tempPin));
         }
 
         return [
