@@ -11,6 +11,7 @@ use App\Models\MentorComment;
 use App\Models\Message;
 use App\Models\Response;
 use App\Models\ResponsesArchive;
+use App\Support\Journey;
 use App\Support\Streaks;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -25,6 +26,7 @@ class MenteeRpc extends Rpc
         if (! $mentee) {
             throw new \RuntimeException('Mentee not found.');
         }
+        Journey::finalizeIfEnded($mentee);
         $responses = Response::where('mentee_id', $mentee->mentee_id)->get();
         $byDay = $this->byDay($responses);
         $completed = [];
@@ -40,6 +42,8 @@ class MenteeRpc extends Rpc
         return [
             'ok' => true,
             'total' => Streaks::JOURNEY_DAYS,
+            'status' => $mentee->status,
+            'endedAt' => $mentee->ended_at?->toISOString(),
             'completed' => $completed,
             'completedCount' => $count,
             'currentDay' => $current,
@@ -93,6 +97,9 @@ class MenteeRpc extends Rpc
         $day = (int) ($payload['day'] ?? 0);
         if ($day < 0 || $day > Streaks::JOURNEY_DAYS) {
             throw new \InvalidArgumentException('Invalid day.');
+        }
+        if ($mentee->status !== Journey::ACTIVE) {
+            throw new \RuntimeException('Your journey has ended. Your reflections are archived and read-only.');
         }
         $currentDay = Streaks::currentDayFromStart($mentee->toArray());
         if ($day > $currentDay) {
@@ -191,6 +198,9 @@ class MenteeRpc extends Rpc
         $mentee = $this->menteeByEmail($session['email']);
         if (! $mentee) {
             throw new \RuntimeException('Mentee not found.');
+        }
+        if ($mentee->status !== Journey::ACTIVE) {
+            throw new \RuntimeException('This journey has ended and cannot be restarted.');
         }
         $responses = Response::where('mentee_id', $mentee->mentee_id)->get();
         if ($responses->isNotEmpty()) {

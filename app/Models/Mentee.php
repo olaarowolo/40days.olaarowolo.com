@@ -15,9 +15,9 @@ class Mentee extends Model
 
     protected $primaryKey = 'mentee_id';
 
-    protected $fillable = ['mentee_id', 'name', 'email', 'mentor_email', 'pin_hash', 'salt', 'start_date', 'created_at', 'last_access_at'];
+    protected $fillable = ['mentee_id', 'name', 'email', 'mentor_email', 'pin_hash', 'salt', 'start_date', 'status', 'ended_at', 'created_at', 'last_access_at'];
 
-    protected $casts = ['start_date' => 'date', 'created_at' => 'datetime', 'last_access_at' => 'datetime'];
+    protected $casts = ['start_date' => 'date', 'ended_at' => 'datetime', 'created_at' => 'datetime', 'last_access_at' => 'datetime'];
 
     public function responses(): HasMany
     {

@@ -10,8 +10,11 @@ use App\Models\Invite;
 use App\Models\Mentee;
 use App\Models\Mentor;
 use App\Models\MentorComment;
+use App\Models\Message;
 use App\Models\Response;
 use App\Models\SubmissionApproval;
+use App\Support\Journey;
+use App\Support\Pins;
 use App\Support\Reminders;
 use App\Support\Streaks;
 use Illuminate\Support\Facades\Mail;
@@ -75,6 +78,7 @@ class MentorRpc extends Rpc
     {
         $session = $this->requireSession($args[0] ?? null, 'mentor');
         $mentees = Mentee::where('mentor_email', $session['email'])->get();
+        $mentees->each(fn ($m) => Journey::finalizeIfEnded($m));
         $responses = Response::whereIn('mentee_id', $mentees->pluck('mentee_id'))->get()->groupBy('mentee_id');
 
         return [
@@ -95,6 +99,8 @@ class MentorRpc extends Rpc
                     'longestStreak' => $stats['best'],
                     'currentDay' => Streaks::currentDayFromStart($m->toArray()),
                     'submittedToday' => isset($byDay[Streaks::currentDayFromStart($m->toArray())]),
+                    'status' => $m->status,
+                    'endedAt' => $m->ended_at?->toISOString(),
                 ];
             })->all(),
         ];
@@ -106,6 +112,9 @@ class MentorRpc extends Rpc
         $session = $this->requireSession($args[0] ?? null, 'mentor');
         $mentee = Mentee::where('mentee_id', (string) ($args[1] ?? ''))->first();
         $this->assertOwns($session, $mentee);
+        if ($mentee->status !== Journey::ACTIVE) {
+            throw new \RuntimeException($mentee->name."'s journey has ended ({$mentee->status}).");
+        }
 
         $byDay = Reminders::byDay($mentee);
         $currentDay = Streaks::currentDayFromStart($mentee->toArray());
@@ -138,12 +147,41 @@ class MentorRpc extends Rpc
         return ['ok' => true, 'email' => $mentee->email, 'day' => $currentDay, 'kind' => 'daily'];
     }
 
+    /** delistMentee(token, payload) — remove a mentee; requires the mentor's PIN. */
+    public function delistMentee(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $payload = $args[1] ?? [];
+        $mentee = Mentee::where('mentee_id', (string) ($payload['menteeId'] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        if ($mentee->status !== Journey::ACTIVE) {
+            throw new \RuntimeException($mentee->name.' is already '.$mentee->status.'.');
+        }
+        $mentor = $this->mentorByEmail($session['email']);
+        if (! $mentor || ! Pins::verify((string) ($payload['pin'] ?? ''), $mentor->salt, $mentor->pin_hash)) {
+            throw new \RuntimeException('Incorrect mentor PIN. The mentee was not delisted.');
+        }
+        Journey::end($mentee, Journey::DELISTED);
+        Message::create([
+            'message_id' => (string) Str::uuid(),
+            'from_email' => $session['email'],
+            'to_email' => $mentee->email,
+            'mentee_id' => $mentee->mentee_id,
+            'body' => 'Your mentor removed you from the 40 Days programme. Your reflections have been archived.',
+            'created_at' => now(),
+            'read_flag' => 'no',
+        ]);
+
+        return ['ok' => true, 'menteeId' => $mentee->mentee_id, 'status' => $mentee->status];
+    }
+
     /** getMenteeRecord(token, menteeId) */
     public function getMenteeRecord(array $args): array
     {
         $session = $this->requireSession($args[0] ?? null, 'mentor');
         $mentee = Mentee::where('mentee_id', (string) ($args[1] ?? ''))->first();
         $this->assertOwns($session, $mentee);
+        Journey::finalizeIfEnded($mentee);
         $responses = Response::where('mentee_id', $mentee->mentee_id)->get();
         $comments = MentorComment::where('mentee_id', $mentee->mentee_id)->orderBy('created_at')->get();
         $byDay = $this->byDay($responses);
@@ -164,6 +202,8 @@ class MentorRpc extends Rpc
                 'createdAt' => $mentee->created_at?->toISOString(),
                 'lastAccessAt' => $this->lastActivity($responses),
                 'startDate' => $mentee->start_date?->toDateString(),
+                'status' => $mentee->status,
+                'endedAt' => $mentee->ended_at?->toISOString(),
             ],
             'responses' => $responses->map(fn ($r) => $r->toFeArray())->values()->all(),
             'comments' => $comments->map(fn ($c) => [

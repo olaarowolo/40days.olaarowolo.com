@@ -8,6 +8,7 @@ use App\Mail\PinResetMail;
 use App\Mail\WelcomeMail;
 use App\Models\Invite;
 use App\Models\Mentee;
+use App\Support\Journey;
 use App\Support\Lockout;
 use App\Support\PinReset;
 use App\Support\Pins;
@@ -90,6 +91,9 @@ class AuthRpc extends Rpc
                 throw new \RuntimeException('Invalid credentials.');
             }
             $role = 'mentor';
+        }
+        if ($role === 'mentee' && $record->status === Journey::DELISTED) {
+            throw new \RuntimeException('This account has been delisted from the programme. Contact your mentor.');
         }
         Lockout::assertNotLocked($role, $email);
         $ttl = ! empty($p['rememberMe']) ? Tokens::REMEMBER_TTL : Tokens::SESSION_TTL;
@@ -205,6 +209,9 @@ class AuthRpc extends Rpc
         $invite->update(['used' => 'yes']);
         $role = $this->mentorByEmail($invite->email) ? 'mentor' : 'mentee';
         $record = $role === 'mentor' ? $this->mentorByEmail($invite->email) : $this->menteeByEmail($invite->email);
+        if ($role === 'mentee' && $record?->status === Journey::DELISTED) {
+            throw new \RuntimeException('This account has been delisted from the programme. Contact your mentor.');
+        }
 
         return [
             'ok' => true,

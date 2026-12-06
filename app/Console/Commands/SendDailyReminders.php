@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Mail\ReminderMail;
 use App\Models\Mentee;
+use App\Support\Journey;
 use App\Support\Reminders;
 use App\Support\Streaks;
 use Illuminate\Console\Attributes\Description;
@@ -19,6 +20,9 @@ class SendDailyReminders extends Command
     {
         $sent = 0;
         foreach (Mentee::all() as $mentee) {
+            if (Journey::finalizeIfEnded($mentee) || $mentee->status !== Journey::ACTIVE) {
+                continue;
+            }
             $byDay = Reminders::byDay($mentee);
             $stats = Streaks::compute($mentee->toArray(), $byDay);
             if ($stats['broken']) {

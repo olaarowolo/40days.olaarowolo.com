@@ -261,4 +261,54 @@ class RpcTest extends TestCase
     {
         return $this->rpc('loginWithPin', [['email' => 'mara@example.com', 'pin' => '1234']])['token'];
     }
+
+    public function test_journey_finalizes_after_40_day_window(): void
+    {
+        $this->mentee->update(['start_date' => now()->subDays(41)->toDateString()]);
+        Response::create([
+            'response_id' => 'resp-1',
+            'mentee_id' => 'mentee-1',
+            'day' => 5,
+            'q1' => 'a',
+            'q2' => 'b',
+            'q3' => 'c',
+            'submitted_at' => now()->subDays(35),
+            'updated_at' => now()->subDays(35),
+        ]);
+
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('getMenteeProgress', [$token]);
+        $this->assertTrue($res['ok']);
+        $this->assertSame('completed', $res['status']);
+        $this->assertSame(1, ResponsesArchive::where('mentee_id', 'mentee-1')->count());
+        $this->assertNotNull($this->mentee->fresh()->ended_at);
+
+        $save = $this->rpc('saveMenteeDay', [$token, ['day' => 5, 'whatIsGodSaying' => 'x']]);
+        $this->assertFalse($save['ok']);
+        $this->assertStringContainsString('journey has ended', $save['error']);
+
+        $res = $this->rpc('getMenteeProgress', [$token]);
+        $this->assertSame('completed', $res['status']);
+        $this->assertSame(1, ResponsesArchive::where('mentee_id', 'mentee-1')->count(), 'finalize must be idempotent');
+    }
+
+    public function test_delist_requires_mentor_pin_and_blocks_login(): void
+    {
+        $token = $this->mentorToken();
+
+        $res = $this->rpc('delistMentee', [$token, ['menteeId' => 'mentee-1', 'pin' => '0000']]);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('Incorrect mentor PIN', $res['error']);
+        $this->assertSame('active', $this->mentee->fresh()->status);
+
+        $res = $this->rpc('delistMentee', [$token, ['menteeId' => 'mentee-1', 'pin' => '1234']]);
+        $this->assertTrue($res['ok']);
+        $this->assertSame('delisted', $this->mentee->fresh()->status);
+        $this->assertSame(0, ResponsesArchive::where('mentee_id', 'mentee-1')->count());
+        $this->assertSame('delisted', $this->rpc('listMentees', [$token])['mentees'][0]['status']);
+
+        $res = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']]);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('delisted', $res['error']);
+    }
 }

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Mail\StreakBrokenMail;
 use App\Models\Mentee;
+use App\Support\Journey;
 use App\Support\Reminders;
 use App\Support\Streaks;
 use Illuminate\Console\Attributes\Description;
@@ -20,6 +21,9 @@ class SendBrokenStreakReminders extends Command
         $hours = (int) $this->argument('hours');
         $sent = 0;
         foreach (Mentee::all() as $mentee) {
+            if (Journey::finalizeIfEnded($mentee) || $mentee->status !== Journey::ACTIVE) {
+                continue;
+            }
             $stats = Streaks::compute($mentee->toArray(), Reminders::byDay($mentee));
             if (! $stats['broken']) {
                 continue;

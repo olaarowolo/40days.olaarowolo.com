@@ -534,6 +534,10 @@
       if(hasServer) return callServer("sendManualReminder", { token: session.token, menteeId: p.menteeId });
       return Promise.resolve({ok:false, error:"Reminders require the server."});
     },
+    delistMentee: function(p){
+      if(hasServer) return callServer("delistMentee", { token: session.token, menteeId: p.menteeId, pin: p.pin });
+      return Promise.resolve({ok:false, error:"Delisting requires the server."});
+    },
     getMessages: function(){
       if(hasServer) return callServer("getMessages", session.token);
       return Promise.resolve({ok:true, messages:[]});
@@ -1043,7 +1047,7 @@
   }
 
   // ---------- Mentee tracker ----------
-  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false, readOnly:false, approvedBackdates:[], awaitingApproval:[] };
+  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false, readOnly:false, approvedBackdates:[], awaitingApproval:[], status:"active" };
 
   function renderRing(){
     var done = Object.keys(mstate.completed).length;
@@ -1142,7 +1146,7 @@
   }
   function fillForm(data){
     var hasResponse = !!(data && data.hasResponse);
-    mstate.readOnly = hasResponse;
+    mstate.readOnly = hasResponse || mstate.status === "completed" || mstate.status === "delisted";
     $("formTitle").textContent = "Day " + mstate.day + " \u2014 Your reflection";
     mstate.lastSaved = (data && (data.submittedAt || data.updatedAt)) || null;
     renderLastSaved();
@@ -1304,6 +1308,7 @@
       mstate.currentDay = p.currentDay || 0;
       mstate.approvedBackdates = p.approvedBackdates || [];
       mstate.awaitingApproval = p.awaitingApproval || [];
+      mstate.status = p.status || "active";
       mstate.posts = posts || [];
       if(p.firstName) session.firstName = p.firstName;
       updateGreeting(); renderBlackPage();
@@ -1313,7 +1318,15 @@
         if(mentorLabel){ mentorChip.textContent = "Mentor: " + mentorLabel; mentorChip.hidden = false; }
         else { mentorChip.hidden = true; }
       }
-      if(p.streakBroken && !mstate.restarted){
+      if(mstate.status === "completed"){
+        mstate.readOnly = true;
+        $("haltTitle").textContent = "Journey complete";
+        $("restartBtn").textContent = "View my journey";
+        $("haltMsg").textContent = "Congratulations! You have finished your 40-day journey. You completed "
+          + (p.completedCount || 0) + " of 40 days with a longest streak of " + (p.bestCalendarStreak || p.longestStreak || 0)
+          + " days. All your reflections have been archived and remain viewable \u2014 the form is now read-only.";
+        $("haltModal").hidden = false;
+      } else if(p.streakBroken && !mstate.restarted){
         var when = p.lastSubmitDate || "your last visit";
         $("haltMsg").textContent = "Your last reflection was on " + when + ". You missed a day, so your "
           + (p.calendarStreak || 0) + "-day streak was reset. You can either restart the journey, or ask your mentor to approve backdating the previous day (" 
@@ -1366,15 +1379,17 @@
       row.appendChild(pill("Streak " + (m.currentStreak||0), (m.currentStreak||0)>0));
       row.appendChild(pill("Best " + (m.longestStreak||0), false));
       row.appendChild(pill(m.submittedToday ? "Submitted today" : "Not submitted today", !!m.submittedToday));
+      if(m.status === "completed"){ row.appendChild(pill("Completed", true)); }
+      if(m.status === "delisted"){ row.appendChild(pill("Delisted", false)); }
       var actions = document.createElement("div"); actions.className = "mentee-actions";
       var open = document.createElement("button"); open.type = "button"; open.className = "btn btn-primary btn-sm"; open.textContent = "Open";
       open.addEventListener("click", function(ev){ ev.stopPropagation(); openMentee(m.menteeId); });
       actions.appendChild(open);
-      if(!m.submittedToday){
+      if(m.status === "active" && !m.submittedToday){
         var remind = document.createElement("button"); remind.type = "button"; remind.className = "btn btn-ghost btn-sm"; remind.textContent = "Send reminder";
         remind.addEventListener("click", function(ev){
           ev.stopPropagation();
-          remind.disabled = true; remind.textContent = "Sending\\u2026";
+          remind.disabled = true; remind.textContent = "Sending...";
           api.sendManualReminder({ menteeId: m.menteeId }).then(function(r){
             if(r && r.ok){ toast("Reminder sent to " + (m.firstName || "mentee")); }
             else { toast((r && r.error) || "Could not send reminder"); }
@@ -1382,6 +1397,21 @@
           }).catch(function(){ toast("Could not send reminder"); remind.disabled = false; remind.textContent = "Send reminder"; });
         });
         actions.appendChild(remind);
+      }
+      if(m.status === "active"){
+        var delist = document.createElement("button"); delist.type = "button"; delist.className = "btn btn-ghost btn-sm"; delist.textContent = "Delist";
+        delist.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          var pin = window.prompt("Delisting " + (m.firstName || "this mentee") + " archives their journey and blocks their login. Enter YOUR mentor PIN to confirm:");
+          if(pin === null) return;
+          if(!pin){ toast("Mentor PIN required to delist."); return; }
+          delist.disabled = true; delist.textContent = "Delisting...";
+          api.delistMentee({ menteeId: m.menteeId, pin: pin }).then(function(r){
+            if(r && r.ok){ toast((m.firstName || "Mentee") + " delisted \\u2014 journey archived."); loadMenteeList(); }
+            else { toast((r && r.error) || "Could not delist"); delist.disabled = false; delist.textContent = "Delist"; }
+          }).catch(function(){ toast("Could not delist"); delist.disabled = false; delist.textContent = "Delist"; });
+        });
+        actions.appendChild(delist);
       }
       card.appendChild(h); card.appendChild(em); card.appendChild(row); card.appendChild(actions);
       card.addEventListener("click", function(){ openMentee(m.menteeId); });
@@ -1814,6 +1844,11 @@
     });
 
     $("restartBtn").addEventListener("click", function(){
+      if(mstate.status && mstate.status !== "active"){
+        $("haltModal").hidden = true;
+        loadDay(firstOpenDayFromState());
+        return;
+      }
       api.restartJourney().then(function(res){
         if(!res.ok){ toast(res.error || "Could not restart"); return; }
         mstate.restarted = true;
