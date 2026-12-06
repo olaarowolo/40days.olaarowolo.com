@@ -1359,6 +1359,56 @@
       toast((err && err.message) || "Could not load mentees. Please try again.");
     });
   }
+  function makeMenteeCard(m){
+    var card = document.createElement("div");
+    card.className = "mentee-card"; card.setAttribute("role","button"); card.setAttribute("tabindex","0");
+    var h = document.createElement("h3"); h.textContent = m.firstName || "Mentee";
+    var em = document.createElement("div"); em.className = "email"; em.textContent = m.email || "";
+    var row = document.createElement("div"); row.className = "row";
+    function pill(txt, good){ var s = document.createElement("span"); s.className = "pill" + (good?" good":""); s.textContent = txt; return s; }
+    row.appendChild(pill(m.daysDone + "/40 days", m.daysDone>0));
+    row.appendChild(pill("Streak " + (m.currentStreak||0), (m.currentStreak||0)>0));
+    row.appendChild(pill("Best " + (m.longestStreak||0), false));
+    row.appendChild(pill(m.submittedToday ? "Submitted today" : "Not submitted today", !!m.submittedToday));
+    if(m.status === "completed"){ row.appendChild(pill("Completed", true)); }
+    if(m.status === "delisted"){ row.appendChild(pill("Delisted", false)); }
+    var actions = document.createElement("div"); actions.className = "mentee-actions";
+    var open = document.createElement("button"); open.type = "button"; open.className = "btn btn-primary btn-sm"; open.textContent = "Open";
+    open.addEventListener("click", function(ev){ ev.stopPropagation(); openMentee(m.menteeId); });
+    actions.appendChild(open);
+    if(m.status === "active" && !m.submittedToday){
+      var remind = document.createElement("button"); remind.type = "button"; remind.className = "btn btn-ghost btn-sm"; remind.textContent = "Send reminder";
+      remind.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        remind.disabled = true; remind.textContent = "Sending...";
+        api.sendManualReminder({ menteeId: m.menteeId }).then(function(r){
+          if(r && r.ok){ toast("Reminder sent to " + (m.firstName || "mentee")); }
+          else { toast((r && r.error) || "Could not send reminder"); }
+          remind.disabled = false; remind.textContent = "Send reminder";
+        }).catch(function(){ toast("Could not send reminder"); remind.disabled = false; remind.textContent = "Send reminder"; });
+      });
+      actions.appendChild(remind);
+    }
+    if(m.status === "active"){
+      var delist = document.createElement("button"); delist.type = "button"; delist.className = "btn btn-ghost btn-sm"; delist.textContent = "Delist";
+      delist.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        var pin = window.prompt("Delisting " + (m.firstName || "this mentee") + " archives their journey and blocks their login. Enter YOUR mentor PIN to confirm:");
+        if(pin === null) return;
+        if(!pin){ toast("Mentor PIN required to delist."); return; }
+        delist.disabled = true; delist.textContent = "Delisting...";
+        api.delistMentee({ menteeId: m.menteeId, pin: pin }).then(function(r){
+          if(r && r.ok){ toast((m.firstName || "Mentee") + " delisted \u2014 journey archived."); loadMenteeList(); }
+          else { toast((r && r.error) || "Could not delist"); delist.disabled = false; delist.textContent = "Delist"; }
+        }).catch(function(){ toast("Could not delist"); delist.disabled = false; delist.textContent = "Delist"; });
+      });
+      actions.appendChild(delist);
+    }
+    card.appendChild(h); card.appendChild(em); card.appendChild(row); card.appendChild(actions);
+    card.addEventListener("click", function(){ openMentee(m.menteeId); });
+    card.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openMentee(m.menteeId); } });
+    return card;
+  }
   function renderMenteeGrid(){
     var grid = $("menteeGrid"); grid.innerHTML = "";
     if(!mentorState.mentees.length){
@@ -1368,56 +1418,31 @@
       e.textContent = "No mentees yet. Use \u201cInvite mentee\u201d or share the signup link to begin.";
       grid.appendChild(e); return;
     }
-    mentorState.mentees.forEach(function(m){
-      var card = document.createElement("div");
-      card.className = "mentee-card"; card.setAttribute("role","button"); card.setAttribute("tabindex","0");
-      var h = document.createElement("h3"); h.textContent = m.firstName || "Mentee";
-      var em = document.createElement("div"); em.className = "email"; em.textContent = m.email || "";
-      var row = document.createElement("div"); row.className = "row";
-      function pill(txt, good){ var s = document.createElement("span"); s.className = "pill" + (good?" good":""); s.textContent = txt; return s; }
-      row.appendChild(pill(m.daysDone + "/40 days", m.daysDone>0));
-      row.appendChild(pill("Streak " + (m.currentStreak||0), (m.currentStreak||0)>0));
-      row.appendChild(pill("Best " + (m.longestStreak||0), false));
-      row.appendChild(pill(m.submittedToday ? "Submitted today" : "Not submitted today", !!m.submittedToday));
-      if(m.status === "completed"){ row.appendChild(pill("Completed", true)); }
-      if(m.status === "delisted"){ row.appendChild(pill("Delisted", false)); }
-      var actions = document.createElement("div"); actions.className = "mentee-actions";
-      var open = document.createElement("button"); open.type = "button"; open.className = "btn btn-primary btn-sm"; open.textContent = "Open";
-      open.addEventListener("click", function(ev){ ev.stopPropagation(); openMentee(m.menteeId); });
-      actions.appendChild(open);
-      if(m.status === "active" && !m.submittedToday){
-        var remind = document.createElement("button"); remind.type = "button"; remind.className = "btn btn-ghost btn-sm"; remind.textContent = "Send reminder";
-        remind.addEventListener("click", function(ev){
-          ev.stopPropagation();
-          remind.disabled = true; remind.textContent = "Sending...";
-          api.sendManualReminder({ menteeId: m.menteeId }).then(function(r){
-            if(r && r.ok){ toast("Reminder sent to " + (m.firstName || "mentee")); }
-            else { toast((r && r.error) || "Could not send reminder"); }
-            remind.disabled = false; remind.textContent = "Send reminder";
-          }).catch(function(){ toast("Could not send reminder"); remind.disabled = false; remind.textContent = "Send reminder"; });
-        });
-        actions.appendChild(remind);
-      }
-      if(m.status === "active"){
-        var delist = document.createElement("button"); delist.type = "button"; delist.className = "btn btn-ghost btn-sm"; delist.textContent = "Delist";
-        delist.addEventListener("click", function(ev){
-          ev.stopPropagation();
-          var pin = window.prompt("Delisting " + (m.firstName || "this mentee") + " archives their journey and blocks their login. Enter YOUR mentor PIN to confirm:");
-          if(pin === null) return;
-          if(!pin){ toast("Mentor PIN required to delist."); return; }
-          delist.disabled = true; delist.textContent = "Delisting...";
-          api.delistMentee({ menteeId: m.menteeId, pin: pin }).then(function(r){
-            if(r && r.ok){ toast((m.firstName || "Mentee") + " delisted \\u2014 journey archived."); loadMenteeList(); }
-            else { toast((r && r.error) || "Could not delist"); delist.disabled = false; delist.textContent = "Delist"; }
-          }).catch(function(){ toast("Could not delist"); delist.disabled = false; delist.textContent = "Delist"; });
-        });
-        actions.appendChild(delist);
-      }
-      card.appendChild(h); card.appendChild(em); card.appendChild(row); card.appendChild(actions);
-      card.addEventListener("click", function(){ openMentee(m.menteeId); });
-      card.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openMentee(m.menteeId); } });
-      grid.appendChild(card);
-    });
+    var active = mentorState.mentees.filter(function(m){ return !m.status || m.status === "active"; });
+    var archived = mentorState.mentees.filter(function(m){ return m.status && m.status !== "active"; });
+    active.forEach(function(m){ grid.appendChild(makeMenteeCard(m)); });
+    if(!active.length && archived.length){
+      var none = document.createElement("div"); none.className = "bp-empty";
+      none.style.background = "var(--color-muted)"; none.style.color = "var(--color-muted-foreground)";
+      none.style.borderColor = "var(--color-border)";
+      none.textContent = "No active mentees. Invite a mentee or reopen an archived one below.";
+      grid.appendChild(none);
+    }
+    if(archived.length){
+      var sec = document.createElement("div"); sec.className = "archived-section";
+      var toggle = document.createElement("button");
+      toggle.type = "button"; toggle.className = "btn btn-ghost archived-toggle";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.textContent = "Archived mentees (" + archived.length + ")";
+      var list = document.createElement("div"); list.className = "archived-list"; list.hidden = true;
+      toggle.addEventListener("click", function(){
+        list.hidden = !list.hidden;
+        toggle.setAttribute("aria-expanded", list.hidden ? "false" : "true");
+      });
+      archived.forEach(function(m){ list.appendChild(makeMenteeCard(m)); });
+      sec.appendChild(toggle); sec.appendChild(list);
+      grid.appendChild(sec);
+    }
   }
   function openMentee(id){
     mentorState.selectedId = id;
