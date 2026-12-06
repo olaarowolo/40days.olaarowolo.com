@@ -17,8 +17,9 @@ class Reminders
     public static function byDay(Mentee $mentee): array
     {
         $byDay = [];
-        Response::where('mentee_id', $mentee->mentee_id)->get()
-            ->each(fn ($r) => $byDay[(int) $r->day] = $r);
+        foreach (Response::where('mentee_id', $mentee->mentee_id)->get() as $r) {
+            $byDay[(int) $r->day] = $r;
+        }
 
         return $byDay;
     }
