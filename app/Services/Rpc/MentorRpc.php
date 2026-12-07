@@ -270,7 +270,20 @@ class MentorRpc extends Rpc
         if (! $response) {
             throw new \RuntimeException('No reflection found for this day.');
         }
-        $response->update(['remarks' => (string) ($payload['remarks'] ?? ''), 'updated_at' => now()]);
+        $remarksText = (string) ($payload['remarks'] ?? '');
+        $hadRemarks = trim((string) $response->remarks) !== '';
+        $now = now();
+        // Track remark history separately from updated_at so that a mentor
+        // remark is never mistaken for a mentee edit of the reflection.
+        $response->update([
+            'remarks' => $remarksText,
+            'remarks_added_at' => $hadRemarks ? $response->remarks_added_at : $now,
+            'remarks_updated_at' => $hadRemarks ? $now : null,
+        ]);
+        if (trim($remarksText) !== '') {
+            $verb = $hadRemarks ? 'updated' : 'added';
+            $this->notifyMentee($session['email'], $mentee->email, $mentee->mentee_id, 'Your mentor '.$verb.' remarks on day '.$response->day.': '.trim($remarksText));
+        }
 
         return ['ok' => true];
     }

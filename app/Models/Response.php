@@ -15,9 +15,9 @@ class Response extends Model
 
     protected $primaryKey = 'response_id';
 
-    protected $fillable = ['response_id', 'mentee_id', 'day', 'q1', 'q2', 'q3', 'other_reflections', 'remarks', 'submitted_at', 'updated_at'];
+    protected $fillable = ['response_id', 'mentee_id', 'day', 'q1', 'q2', 'q3', 'other_reflections', 'remarks', 'remarks_added_at', 'remarks_updated_at', 'submitted_at', 'updated_at'];
 
-    protected $casts = ['day' => 'integer', 'submitted_at' => 'datetime', 'updated_at' => 'datetime'];
+    protected $casts = ['day' => 'integer', 'submitted_at' => 'datetime', 'updated_at' => 'datetime', 'remarks_added_at' => 'datetime', 'remarks_updated_at' => 'datetime'];
 
     public function mentee(): BelongsTo
     {
@@ -34,6 +34,8 @@ class Response extends Model
             'stepTomorrow' => $this->q3 ?? '',
             'otherReflections' => $this->other_reflections ?? '',
             'remarks' => $this->remarks ?? '',
+            'remarksAddedAt' => $this->remarks_added_at?->toISOString(),
+            'remarksUpdatedAt' => $this->remarks_updated_at?->toISOString(),
             'submittedAt' => $this->submitted_at?->toISOString(),
             'updatedAt' => $this->updated_at?->toISOString(),
         ];
