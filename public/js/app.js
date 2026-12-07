@@ -426,7 +426,7 @@
         day: payload.day, firstName: (findMenteeById(me.id)||{}).firstName || "",
         whatIsGodSaying: payload.whatIsGodSaying, howToApply: payload.howToApply,
         stepTomorrow: payload.stepTomorrow, otherReflections: payload.otherReflections,
-        remarks: (payload.remarks !== undefined ? payload.remarks : (existing ? existing.remarks : "")), submittedAt: existing?existing.submittedAt:now, updatedAt: now
+        remarks: (payload.remarks !== undefined ? payload.remarks : (existing ? existing.remarks : "")), remarksAddedAt: null, remarksUpdatedAt: null, submittedAt: existing?existing.submittedAt:now, updatedAt: now
       };
       writeJSON(LS.responses, all);
       var mm = findMenteeById(me.id);
@@ -491,7 +491,11 @@
       var all = localResponses(); all[payload.menteeId] = all[payload.menteeId] || {};
       var row = all[payload.menteeId][payload.day];
       if(!row) return Promise.resolve({ok:false,error:"No reflection found for this day."});
+      var hadRemarks = String(row.remarks || '').trim() !== '';
+      var now = new Date().toISOString();
       row.remarks = String(payload.remarks || '');
+      if(hadRemarks){ row.remarksUpdatedAt = now; }
+      else { row.remarksAddedAt = now; row.remarksUpdatedAt = null; }
       writeJSON(LS.responses, all);
       return Promise.resolve({ok:true});
     },
@@ -1625,11 +1629,24 @@
       var head = document.createElement("div"); head.className = "dr-head";
       var h = document.createElement("h3"); h.textContent = "Day " + day;
       var when = document.createElement("div"); when.className = "when";
-      when.textContent = "Submitted " + (formatDateTime(r.submittedAt) || "\u2014") + (r.updatedAt && r.updatedAt !== r.submittedAt ? (" \u00b7 edited " + formatDateTime(r.updatedAt)) : "");
+      var whenTxt = "Submitted " + (formatDateTime(r.submittedAt) || "\u2014");
+      // "Edited" is reserved for mentee edits of the reflection; mentor
+      // remarks get their own added/updated label.
+      if (r.updatedAt && r.updatedAt !== r.submittedAt) whenTxt += " \u00b7 edited " + formatDateTime(r.updatedAt);
+      if (r.remarksUpdatedAt) whenTxt += " \u00b7 remarks updated " + formatDateTime(r.remarksUpdatedAt);
+      else if (r.remarksAddedAt) whenTxt += " \u00b7 remarks added " + formatDateTime(r.remarksAddedAt);
+      when.textContent = whenTxt;
       var chev = document.createElement("span"); chev.className = "dr-chev"; chev.setAttribute("aria-hidden","true");
       chev.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
       head.appendChild(h); head.appendChild(when); head.appendChild(chev);
-      head.addEventListener("click", function(){ card.classList.toggle("collapsed"); });
+      head.addEventListener("click", function(){
+        // Accordion: at most one day record open at a time. Clicking the
+        // open day collapses it.
+        var wasOpen = !card.classList.contains("collapsed");
+        var all = wrap.querySelectorAll(".day-record");
+        for (var i = 0; i < all.length; i++) all[i].classList.add("collapsed");
+        if (!wasOpen) card.classList.remove("collapsed");
+      });
       card.appendChild(head);
       var body = document.createElement("div"); body.className = "dr-body";
 
