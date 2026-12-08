@@ -1,0 +1,171 @@
+MENTOR SCRIPT — 10-15 MIN ONLINE MEETING WITH READERS
+Companion to livestream-plan.txt. [Brackets] = stage directions, do not read.
+
+FORMAT: online meeting (Zoom / Meet / similar) — readers can unmute and
+speak, not just type. The room is a MIX of days: some are on day one or
+two, others are halfway, others are near day 40. The script treats the
+day-one people as full members, not latecomers — everything is framed so
+a beginner and a veteran both have something to say.
+
+BEFORE THE MEETING
+- If the platform allows, rename attendees with their day number as they
+  join ("Amina — day 3"). Instantly shows the mix and gives you a roster.
+- Ask everyone to stay muted unless speaking; you manage hands.
+
+------------------------------------------------------------
+0:00-1:30  WELCOME — HONOUR THE MIX
+------------------------------------------------------------
+
+[Wait until a few are in. This is a voice/chat meeting, not video —
+people are joining from wherever they are.]
+
+"Hello everyone — [name] here. Welcome — this is the first time we're
+gathering together in this virtual space instead of meeting through
+check-ins and remarks. Even on separate screens, in separate places,
+we're one room tonight.
+
+Look at the day numbers next to your names — some of you are on day one,
+some are halfway, some are close to day 40. That mix is exactly the
+point of tonight. Those on day one: you are not behind, you are at the
+beginning, and the people further along were on day one very recently.
+Those further along: tonight you're the proof that day one turns into
+day twenty.
+
+We have about fifteen minutes. I'll talk a little, you'll talk more."
+
+------------------------------------------------------------
+1:30-3:00  BACK TO DAY ONE — THE REFLECTION
+------------------------------------------------------------
+
+[This is the moment that unites the room. Ask the veterans first — the
+beginners listen and realise their day one is normal.]
+
+"I want to start with a memory. Everyone who is past day one: when you
+think back to your first day — opening the reading, not knowing what
+you'd signed up for — what do you remember? Just one sentence each.
+[Call on 2-3 people by name. Beginners: just listen — no pressure to
+speak yet.]
+
+Then to those on day one or two: whatever you felt that first day —
+uncertainty, excitement, 'can I really do 40 of these' — everyone here
+felt it too, and everyone here is still walking. That's the whole
+message of this meeting."
+
+------------------------------------------------------------
+3:00-8:00  OPEN FLOOR — QUESTIONS AND CONVERSATION
+------------------------------------------------------------
+
+[Unlike a livestream, let people unmute. Manage it lightly:]
+
+"Open floor. Unmute and ask me anything — about the readings, the
+check-ins, the streaks, what happens after day 40. Or raise your hand
+and I'll call on you. If it's easier to type, put it in the chat and
+I'll read it out."
+
+[Facilitation moves:
+- Repeat each question in your own words before answering — everyone
+  hears it, and you buy a second to think.
+- 60-90 seconds per answer, then: "Does that answer it? Who's next?"
+- If someone rambles: "I want to make sure others get a turn — let's
+  take your follow-up in the comments after."
+- Direct a question at a specific person only to invite, never to
+  put on the spot: "[Name], you're on day 25 — what would you tell
+  someone on day one about this?"]
+
+IF THE ROOM IS QUIET — seeded questions, in this order:
+
+1. "Let me ask the room: what's been the hardest part of staying
+   consistent so far? One word is enough — mornings, tiredness,
+   forgetting, phone."
+   [Then to the room:] "Who else has fought that same thing? How?"
+
+2. "Has a mentor's remark ever landed at exactly the right moment?
+   Tell me about it."
+
+3. "Which day has hit you hardest so far — and is anyone else on that
+   day right now?"  [This one deliberately connects days.]
+
+------------------------------------------------------------
+8:00-11:00  ONE TOPIC FOR EVERY DAY
+------------------------------------------------------------
+DEFAULT TOPIC: "Making the daily reading stick — whether it's day 1 or day 25"
+
+"Three minutes on the one thing that matters at every stage: starting
+is easy on day one — sticking is the whole game. And the people best
+placed to say how are the ones who've stuck.
+
+Three things that work — and I'd love the room to confirm or challenge:
+
+One — anchor it to something you already do. Not 'sometime today' but
+'right after breakfast' or 'before I open any other app'. Same trigger,
+every day.
+
+Two — lower the bar on bad days. A two-minute read you actually did
+beats the perfect thirty-minute session you skipped. The streak is there
+to encourage you, not shame you — and a missed stretch is normal, not
+failure. You can log a backdate or just pick up from today.
+
+Three — tell your mentor when you're struggling. That's what the
+check-in is for.
+
+Now the room: those of you past day ten — which of the three actually
+carried you? Unmute and tell us in one sentence. And those on day one —
+which feels hardest from where you stand?"
+
+------------------------------------------------------------
+11:00-13:00  ASK THE READERS
+------------------------------------------------------------
+
+"Now I turn it around. Honest answers beat polite ones — go around the
+room, one sentence each.
+
+Question one: which part of the daily routine actually helps you most?
+The reminder email, your mentor's comment, or watching the streak grow?
+[Go person by person. This decides what we invest in next.]
+
+Question two: should we meet like this again — regularly, or was this a
+one-off? Type or say 'one-off' or 'regular'. If regular: what time of
+day actually works for you? I'll hold that slot.
+
+Last one — especially for those near day 40: when you finish, what do
+you want from this program next? Keep going with something, a new
+journey, community beyond the readings? Whatever it is, I'm listening."
+
+------------------------------------------------------------
+13:00-15:00  CLOSE
+------------------------------------------------------------
+
+"Alright — we're at time, and I want to respect it.
+
+Three things before we go:
+
+If you're just starting — day one is a real place, and everyone here
+has stood on it. Walk at your pace.
+
+If you've fallen behind — restart today. No ceremony, just open today's
+reading.
+
+And keep your answers coming after this meeting — I'll read every one.
+They decide what happens after day 40, and whether we do this again.
+
+Thank you for showing up tonight — day one through day forty, it's an
+honour to walk this with you. See you in the check-ins. Good night."
+
+[Stay on 10-15 more seconds for anyone saying goodbye, then end.]
+
+------------------------------------------------------------
+HOST CHEAT SHEET (print or keep on second screen)
+------------------------------------------------------------
+- Greeting for arrivals: "Welcome [name] — drop your day number in the
+  chat (or rename yourself with it)."
+- Time checks: 3:00 open floor / 8:00 topic / 11:00 ask readers /
+  13:00 close. If running long, cut seeded questions — never the
+  "ask readers" round, that's the whole point.
+- Protect the beginners: never let the room make day one feel late.
+  If someone apologises for "only being on day 2", respond: "That's not
+  'only' — you're right on time."
+- If the room goes quiet: answer your own seeded question, then call
+  one person by name with an invitation, not a spotlight.
+- Never: promises you can't keep about post-day-40, mentioning anyone's
+  reading content without their OK, or theology you're unsure of — say
+  "good question, let me confirm and answer after the meeting."
