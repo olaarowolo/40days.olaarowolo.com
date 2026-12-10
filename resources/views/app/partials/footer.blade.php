@@ -13,6 +13,7 @@
       <nav class="footer-col" aria-label="Explore">
         <h4>Explore</h4>
         <a data-nav="home" href="#home">Home</a>
+        <a href="{{ route('about') }}">About the journey</a>
         <a data-nav="mentee" href="#mentee">Tracker</a>
         <a data-nav="mentor" data-role="mentor" href="#mentor">Mentor</a>
         <a data-nav="messages" href="#messages">Messages</a>
@@ -21,10 +22,12 @@
       </nav>
       <div class="footer-col">
         <h4>Resources</h4>
+        @if($spa ?? false)
         <a href="https://drive.google.com/uc?export=download&amp;id=1-pre0GELPsrp_YdGkNXZumKLqjW5RycS" target="_blank" rel="noopener noreferrer" data-auth-gate>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
           Ebook (PDF)
         </a>
+        @endif
         <a class="auth-hide" data-nav="auth" href="#auth">Sign in</a>
       </div>
     </div>

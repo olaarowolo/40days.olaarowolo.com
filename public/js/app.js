@@ -651,6 +651,19 @@
     for(var k=0;k<hideWhenAuthed.length;k++){
       hideWhenAuthed[k].hidden = isAuthed;
     }
+    // Ebook download is for signed-in users only: park the href in
+    // data-href while signed out so it is not in the DOM to copy.
+    var gateEls = document.querySelectorAll("[data-auth-gate]");
+    for(var g=0;g<gateEls.length;g++){
+      if(!isAuthed){
+        if(gateEls[g].hasAttribute("href")){
+          gateEls[g].setAttribute("data-href", gateEls[g].getAttribute("href"));
+          gateEls[g].removeAttribute("href");
+        }
+      } else if(!gateEls[g].hasAttribute("href") && gateEls[g].getAttribute("data-href")){
+        gateEls[g].setAttribute("href", gateEls[g].getAttribute("data-href"));
+      }
+    }
   }
 
   function navTo(view){
