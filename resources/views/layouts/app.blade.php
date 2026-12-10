@@ -43,7 +43,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+@php($cssV = is_file(public_path('css/app.css')) ? filemtime(public_path('css/app.css')) : '1')
+@php($jsV = is_file(public_path('js/app.js')) ? filemtime(public_path('js/app.js')) : '1')
+<link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ $cssV }}">
 @stack('head')
 </head>
 <body>
@@ -63,7 +65,7 @@
 @if($isSpa)
 @include('app.partials.overlays')
 
-<script src="{{ asset('js/app.js') }}" defer></script>
+<script src="{{ asset('js/app.js') }}?v={{ $jsV }}" defer></script>
 @else
 <script>
 (function(){
