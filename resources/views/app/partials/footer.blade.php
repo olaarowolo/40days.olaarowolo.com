@@ -13,7 +13,7 @@
       <nav class="footer-col" aria-label="Explore">
         <h4>Explore</h4>
         <a data-nav="home" href="#home">Home</a>
-        <a href="{{ route('about') }}">About the journey</a>
+        <a href="{{ url('about') }}">About the journey</a>
         <a data-nav="mentee" href="#mentee">Tracker</a>
         <a data-nav="mentor" data-role="mentor" href="#mentor">Mentor</a>
         <a data-nav="messages" href="#messages">Messages</a>

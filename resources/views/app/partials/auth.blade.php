@@ -9,7 +9,7 @@
           <li><span class="dot"></span> Mentor review &amp; per-day comments</li>
           <li><span class="dot"></span> Shared Black Page community</li>
         </ul>
-        <p class="auth-aside-lede" style="margin-top:var(--space-md);font-size:.85rem">New here? <a href="{{ route('about') }}">Read about the journey</a>.</p>
+        <p class="auth-aside-lede" style="margin-top:var(--space-md);font-size:.85rem">New here? <a href="{{ url('about') }}">Read about the journey</a>.</p>
       </aside>
 
       <div class="auth-card">
