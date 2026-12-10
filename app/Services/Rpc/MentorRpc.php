@@ -209,6 +209,7 @@ class MentorRpc extends Rpc
             'comments' => $comments->map(fn ($c) => [
                 'day' => (int) $c->day,
                 'comment' => $c->text,
+                'author' => $c->isFromMentee() ? 'mentee' : 'mentor',
                 'createdAt' => $c->created_at?->toISOString(),
             ])->all(),
             'progress' => [

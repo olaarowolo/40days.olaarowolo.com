@@ -481,9 +481,23 @@
       var me = localResolve(session.token); if(!me || me.kind!=="mentor") return Promise.resolve({ok:false,error:"Mentor session required."});
       var all = localComments(); all[payload.menteeId] = all[payload.menteeId] || {};
       all[payload.menteeId][payload.day] = all[payload.menteeId][payload.day] || [];
-      all[payload.menteeId][payload.day].push({ comment: payload.comment, createdAt: new Date().toISOString() });
+      all[payload.menteeId][payload.day].push({ comment: payload.comment, author: "mentor", createdAt: new Date().toISOString() });
       writeJSON(LS.comments, all);
       return Promise.resolve({ok:true});
+    },
+    addMenteeComment: function(payload){
+      if(hasServer) return callServer("addMenteeComment", session.token, payload);
+      var me = localResolve(session.token); if(!me || me.kind!=="mentee") return Promise.resolve({ok:false,error:"Mentee session required."});
+      var day = parseInt(payload.day, 10);
+      if (!(day >= 0 && day <= TOTAL_DAYS)) return Promise.resolve({ok:false,error:"Invalid day."});
+      var text = String(payload.comment || "").trim();
+      if(!text) return Promise.resolve({ok:false,error:"Comment cannot be empty."});
+      var all = localComments(); all[me.id] = all[me.id] || {};
+      all[me.id][day] = all[me.id][day] || [];
+      var entry = { comment: text, author: "mentee", createdAt: new Date().toISOString() };
+      all[me.id][day].push(entry);
+      writeJSON(LS.comments, all);
+      return Promise.resolve({ok:true, comment: entry});
     },
     saveMentorRemark: function(payload){
       if(hasServer) return callServer("saveMentorRemark", session.token, payload);
@@ -1135,18 +1149,39 @@
       renderBlackPage();
     });
   }
+  function commentBubble(c, label){
+    var d = document.createElement("div"); d.className = "mc";
+    var meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = label + " \u00b7 " + (formatDateTime(c.createdAt) || "");
+    var body = document.createElement("div"); body.textContent = c.comment;
+    d.appendChild(meta); d.appendChild(body);
+    return d;
+  }
+  function buildReplyBox(day, onDone){
+    var wrap = document.createElement("div"); wrap.className = "add-comment";
+    var ta = document.createElement("textarea"); ta.placeholder = "Reply to your mentor\u2026";
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn btn-primary btn-sm"; btn.textContent = "Send reply";
+    btn.addEventListener("click", function(){
+      var val = ta.value.trim(); if(!val){ toast("Write a reply first"); return; }
+      btn.disabled = true;
+      api.addMenteeComment({ day: day, comment: val }).then(function(res){
+        if(!res || !res.ok){ toast((res && res.error) || "Could not send reply"); btn.disabled = false; return; }
+        toast("Reply sent");
+        if(onDone) onDone();
+      }).catch(function(){ btn.disabled = false; toast("Could not send reply"); });
+    });
+    wrap.appendChild(ta); wrap.appendChild(btn);
+    return wrap;
+  }
   function renderMentorComments(comments){
     var box = $("mentorComments"), list = $("mentorCommentsList");
     list.innerHTML = "";
     if(!comments || !comments.length){ box.hidden = true; return; }
     box.hidden = false;
     comments.forEach(function(c){
-      var d = document.createElement("div"); d.className = "mc";
-      var meta = document.createElement("div"); meta.className = "meta";
-      meta.textContent = "Mentor \u00b7 " + (formatDateTime(c.createdAt) || "");
-      var body = document.createElement("div"); body.textContent = c.comment;
-      d.appendChild(meta); d.appendChild(body); list.appendChild(d);
+      list.appendChild(commentBubble(c, c.author === "mentee" ? "You" : "Mentor"));
     });
+    list.appendChild(buildReplyBox(mstate.day, function(){ loadDay(mstate.day); }));
   }
   function fillForm(data){
     var hasResponse = !!(data && data.hasResponse);
@@ -1191,12 +1226,9 @@
     if(cs.length){
       var box = document.createElement("div"); box.className = "ds-comments";
       cs.forEach(function(c){
-        var d = document.createElement("div"); d.className = "mc";
-        var meta = document.createElement("div"); meta.className = "meta";
-        meta.textContent = "Mentor \u00b7 " + (formatDateTime(c.createdAt) || "");
-        var txt = document.createElement("div"); txt.textContent = c.comment;
-        d.appendChild(meta); d.appendChild(txt); box.appendChild(d);
+        box.appendChild(commentBubble(c, c.author === "mentee" ? "You" : "Mentor"));
       });
+      box.appendChild(buildReplyBox(data.day, function(){ loadDay(mstate.day); }));
       body.appendChild(box);
     }
     $("dsTitle").textContent = "Day " + mstate.day + " \u2014 completed";
@@ -1678,9 +1710,8 @@
 
       var comments = document.createElement("div"); comments.className = "comments";
       (commentsByDay[day]||[]).forEach(function(c){
-        var mc = document.createElement("div"); mc.className = "mc";
-        mc.textContent = "Mentor \u00b7 " + (formatDateTime(c.createdAt)||"") + "\n" + c.comment;
-        comments.appendChild(mc);
+        var label = c.author === "mentee" ? ((m.firstName || "Mentee") + " (mentee)") : "Mentor";
+        comments.appendChild(commentBubble(c, label));
       });
       var add = document.createElement("div"); add.className = "add-comment";
       var ta = document.createElement("textarea"); ta.placeholder = "Add a mentor comment for this day\u2026";

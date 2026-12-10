@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\MentorActivityMail;
+use App\Mail\MessageMail;
 use App\Mail\PinResetMail;
 use App\Models\Mentee;
 use App\Models\Mentor;
@@ -255,6 +256,53 @@ class RpcTest extends TestCase
         $this->assertCount(1, $res);
         $this->assertSame('Grace', $res[0]['firstName']);
         $this->assertSame('step', $res[0]['thirdQuestion']);
+    }
+
+    public function test_mentee_can_reply_to_mentor_comment(): void
+    {
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $this->rpc('addComment', [$this->mentorToken(), ['menteeId' => 'mentee-1', 'day' => 3, 'comment' => 'Keep going']]);
+
+        $res = $this->rpc('addMenteeComment', [$token, ['day' => 3, 'comment' => 'Thank you!']]);
+        $this->assertTrue($res['ok']);
+        $this->assertSame('Thank you!', $res['comment']['comment']);
+        $this->assertSame('mentee', $res['comment']['author']);
+
+        $this->assertDatabaseHas('mentor_comments', [
+            'mentee_id' => 'mentee-1', 'day' => 3, 'text' => 'Thank you!', 'author' => 'mentee',
+        ]);
+        $this->assertDatabaseHas('messages', [
+            'to_email' => 'mara@example.com', 'from_email' => 'grace@example.com',
+        ]);
+        Mail::assertSent(MessageMail::class, fn ($m) => $m->recipient === 'mara@example.com');
+
+        $day = $this->rpc('getMenteeDay', [$token, 3]);
+        $this->assertCount(2, $day['comments']);
+        $this->assertSame('mentor', $day['comments'][0]['author']);
+        $this->assertSame('mentee', $day['comments'][1]['author']);
+
+        $record = $this->rpc('getMenteeRecord', [$this->mentorToken(), 'mentee-1']);
+        $this->assertSame('mentee', $record['comments'][1]['author']);
+    }
+
+    public function test_mentee_reply_rejects_empty_text_and_invalid_day(): void
+    {
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+
+        $res = $this->rpc('addMenteeComment', [$token, ['day' => 0, 'comment' => '   ']]);
+        $this->assertFalse($res['ok']);
+        $this->assertSame('Comment cannot be empty.', $res['error']);
+
+        $res = $this->rpc('addMenteeComment', [$token, ['day' => 99, 'comment' => 'hi']]);
+        $this->assertFalse($res['ok']);
+        $this->assertSame('Invalid day.', $res['error']);
+    }
+
+    public function test_mentor_reply_requires_mentor_session(): void
+    {
+        $menteeToken = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('addComment', [$menteeToken, ['menteeId' => 'mentee-1', 'day' => 0, 'comment' => 'hi']]);
+        $this->assertFalse($res['ok']);
     }
 
     private function mentorToken(): string

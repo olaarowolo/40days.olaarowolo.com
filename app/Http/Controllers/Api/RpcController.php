@@ -35,6 +35,7 @@ class RpcController extends Controller
 
         'getMenteeProgress' => ['mentee', 'getMenteeProgress'],
         'getMenteeDay' => ['mentee', 'getMenteeDay'],
+        'addMenteeComment' => ['mentee', 'addMenteeComment'],
         'saveMenteeDay' => ['mentee', 'saveMenteeDay'],
         'shareMenteeBlackPage' => ['mentee', 'shareMenteeBlackPage'],
         'getBlackPage' => ['mentee', 'getBlackPage'],

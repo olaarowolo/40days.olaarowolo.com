@@ -81,7 +81,58 @@ class MenteeRpc extends Rpc
             'ok' => true,
             'day' => $day,
             'response' => $response ? $response->toFeArray() : null,
-            'comments' => $comments->map(fn ($c) => ['comment' => $c->text, 'createdAt' => $c->created_at?->toISOString()])->all(),
+            'comments' => $comments->map(fn ($c) => [
+                'comment' => $c->text,
+                'author' => $c->isFromMentee() ? 'mentee' : 'mentor',
+                'createdAt' => $c->created_at?->toISOString(),
+            ])->all(),
+        ];
+    }
+
+    /** addMenteeComment(token, payload) — mentee reply in a day's comment thread. */
+    public function addMenteeComment(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentee');
+        $mentee = $this->menteeByEmail($session['email']);
+        if (! $mentee) {
+            throw new \RuntimeException('Mentee not found.');
+        }
+        $payload = $args[1] ?? [];
+        $day = (int) ($payload['day'] ?? -1);
+        if ($day < 0 || $day > Streaks::JOURNEY_DAYS) {
+            throw new \InvalidArgumentException('Invalid day.');
+        }
+        $text = trim((string) ($payload['comment'] ?? ''));
+        if ($text === '') {
+            throw new \InvalidArgumentException('Comment cannot be empty.');
+        }
+        $comment = MentorComment::create([
+            'comment_id' => (string) Str::uuid(),
+            'mentee_id' => $mentee->mentee_id,
+            'mentor_email' => $mentee->mentor_email,
+            'author' => 'mentee',
+            'day' => $day,
+            'text' => $text,
+            'created_at' => now(),
+        ]);
+        Message::create([
+            'message_id' => (string) Str::uuid(),
+            'from_email' => $mentee->email,
+            'to_email' => $mentee->mentor_email,
+            'mentee_id' => $mentee->mentee_id,
+            'body' => $mentee->name.' replied on day '.$day.': '.$text,
+            'created_at' => now(),
+            'read_flag' => 'no',
+        ]);
+        Mail::to($mentee->mentor_email)->send(new MessageMail($mentee->mentor_email, $mentee->name, $text));
+
+        return [
+            'ok' => true,
+            'comment' => [
+                'comment' => $comment->text,
+                'author' => 'mentee',
+                'createdAt' => $comment->created_at?->toISOString(),
+            ],
         ];
     }
 

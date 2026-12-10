@@ -1,0 +1,21 @@
+name: Deploy Laravel to SharedHost via FTP
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: /
+          exclude: .git*, .github*, tests/*, .env, node_modules/*
+          state-name: .ftp-deploy-sync-state-${{ hashFiles('public/build/manifest.json') }}.json

@@ -14,9 +14,14 @@ class MentorComment extends Model
 
     protected $primaryKey = 'comment_id';
 
-    protected $fillable = ['comment_id', 'mentee_id', 'mentor_email', 'day', 'text', 'created_at'];
+    protected $fillable = ['comment_id', 'mentee_id', 'mentor_email', 'author', 'day', 'text', 'created_at'];
 
     protected $casts = ['day' => 'integer', 'created_at' => 'datetime'];
+
+    public function isFromMentee(): bool
+    {
+        return strtolower((string) $this->author) === 'mentee';
+    }
 
     public function mentee()
     {
