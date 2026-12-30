@@ -69,5 +69,6 @@
       </div>
       <div id="mdApprovals"></div>
       <div id="mdRecords"></div>
+      <div id="mdPastAttempts"></div>
     </div>
   </div>

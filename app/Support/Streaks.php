@@ -50,6 +50,27 @@ class Streaks
         ];
     }
 
+    /** Longest run of consecutive day numbers, capped at JOURNEY_DAYS. */
+    public static function bestRun(iterable $days): int
+    {
+        $set = [];
+        foreach ($days as $d) {
+            $set[(int) $d] = true;
+        }
+        $keys = array_keys($set);
+        sort($keys);
+        $best = 0;
+        $run = 0;
+        $prev = null;
+        foreach ($keys as $d) {
+            $run = ($prev !== null && $d === $prev + 1) ? $run + 1 : 1;
+            $best = max($best, $run);
+            $prev = $d;
+        }
+
+        return min($best, self::JOURNEY_DAYS);
+    }
+
     public static function isBroken(array $mentee, array $byDay): bool
     {
         $start = self::startMidnight($mentee);

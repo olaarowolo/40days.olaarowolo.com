@@ -229,9 +229,12 @@ class MentorRpc extends Rpc
         }
         $stats = Streaks::compute($mentee->toArray(), $byDay);
         $currentDay = Streaks::currentDayFromStart($mentee->toArray());
+        $history = $this->attemptHistory($mentee, $responses);
 
         return [
             'ok' => true,
+            'pastAttempts' => $history['attempts'],
+            'allTimeBestStreak' => $history['bestEver'],
             'mentee' => [
                 'menteeId' => $mentee->mentee_id,
                 'firstName' => $mentee->name,

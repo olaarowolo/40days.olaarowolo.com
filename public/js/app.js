@@ -1537,6 +1537,44 @@
       window.scrollTo({ top:0, behavior:"smooth" });
     });
   }
+  function renderPastAttempts(res){
+    var box = $("mdPastAttempts"); if(!box) return;
+    box.innerHTML = "";
+    var attempts = res.pastAttempts || [];
+    if(!attempts.length){ box.hidden = true; return; }
+    box.hidden = false;
+    var title = document.createElement("h3"); title.textContent = "Past attempts";
+    box.appendChild(title);
+    attempts.slice().reverse().forEach(function(attempt){
+      var card = document.createElement("div"); card.className = "card"; card.style.marginBottom = "var(--space-md)";
+      var toggle = document.createElement("button"); toggle.type = "button";
+      toggle.className = "btn btn-ghost"; toggle.style.width = "100%";
+      toggle.setAttribute("aria-expanded", "false");
+      var dates = [attempt.firstSubmitted, attempt.lastSubmitted].filter(Boolean).join(" \u2192 ");
+      toggle.textContent = "Attempt " + attempt.attempt + " \u00b7 " + attempt.daysDone + " days \u00b7 best streak " + attempt.bestStreak + (dates ? " \u00b7 " + dates : "");
+      var body = document.createElement("div"); body.hidden = true; body.style.marginTop = "var(--space-md)";
+      (attempt.responses||[]).forEach(function(r){
+        var day = document.createElement("div"); day.className = "day-record";
+        var h = document.createElement("h3");
+        h.textContent = "Day " + r.day + " \u00b7 " + (formatDateTime(r.submittedAt) || "\u2014");
+        day.appendChild(h);
+        [["What is God saying", r.q1], ["How to apply", r.q2], ["Step for tomorrow", r.q3], ["Other reflections", r.otherReflections], ["Remarks", r.remarks]].forEach(function(pair){
+          if(!pair[1]) return;
+          var p = document.createElement("p"); p.className = "sub";
+          var strong = document.createElement("strong"); strong.textContent = pair[0] + ": ";
+          p.appendChild(strong); p.appendChild(document.createTextNode(pair[1]));
+          day.appendChild(p);
+        });
+        body.appendChild(day);
+      });
+      toggle.addEventListener("click", function(){
+        body.hidden = !body.hidden;
+        toggle.setAttribute("aria-expanded", body.hidden ? "false" : "true");
+      });
+      card.appendChild(toggle); card.appendChild(body);
+      box.appendChild(card);
+    });
+  }
   function countWords(str){ return (str||"").trim().split(/\s+/).filter(Boolean).length; }
   function renderGrid(container, responses, startDate){
     if(!container) return;
@@ -1609,7 +1647,7 @@
     $("setStartDate").value = sd || "";
     var p = res.progress || {};
     var stats = $("mdStats"); stats.innerHTML = "";
-    [["Days done", (p.completedCount||0)], ["Day streak", (p.currentStreak||0)], ["Best streak", (p.longestStreak||0)]].forEach(function(pair){
+    [["Days done", (p.completedCount||0)], ["Day streak", (p.currentStreak||0)], ["Best streak", (p.longestStreak||0)], ["Best ever", (res.allTimeBestStreak||p.longestStreak||0)]].forEach(function(pair){
       var d = document.createElement("div"); d.className = "stat";
       var n = document.createElement("span"); n.className = "n"; n.textContent = pair[1];
       var l = document.createElement("span"); l.className = "l"; l.textContent = pair[0];
@@ -1692,6 +1730,8 @@
 
     var byDay = {}; (res.responses||[]).forEach(function(r){ byDay[r.day] = r; });
     var commentsByDay = {}; (res.comments||[]).forEach(function(c){ (commentsByDay[c.day] = commentsByDay[c.day] || []).push(c); });
+
+    renderPastAttempts(res);
 
     var wrap = $("mdRecords"); wrap.innerHTML = "";
     var days = Object.keys(byDay).map(Number).sort(function(a,b){ return a-b; });

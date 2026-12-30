@@ -7,6 +7,7 @@ use App\Models\BackdateApproval;
 use App\Models\Mentee;
 use App\Models\Mentor;
 use App\Models\Message;
+use App\Models\ResponsesArchive;
 use App\Models\SubmissionApproval;
 use App\Support\Streaks;
 use App\Support\Tokens;
@@ -137,6 +138,44 @@ abstract class Rpc
         }
 
         return $byDay;
+    }
+
+    /**
+     * Archived journey attempts for a mentee plus the best streak across
+     * live and archived attempts. Each archived attempt lists its
+     * responses so past records can be reviewed; the live attempt is
+     * already visible in the current record and only counts toward bestEver.
+     */
+    protected function attemptHistory(Mentee $mentee, iterable $liveResponses): array
+    {
+        $archived = ResponsesArchive::where('mentee_id', $mentee->mentee_id)->get()->groupBy('attempt_no');
+        $attempts = [];
+        $bestEver = 0;
+
+        foreach ($archived as $attemptNo => $rows) {
+            $best = Streaks::bestRun($rows->pluck('day'));
+            $bestEver = max($bestEver, $best);
+            $attempts[] = [
+                'attempt' => (int) $attemptNo,
+                'daysDone' => min($rows->count(), Streaks::JOURNEY_DAYS),
+                'bestStreak' => $best,
+                'firstSubmitted' => $rows->min('submitted_at')?->toDateTimeString(),
+                'lastSubmitted' => $rows->max('submitted_at')?->toDateTimeString(),
+                'responses' => $rows->sortBy('day')->map(fn ($r) => [
+                    'day' => (int) $r->day,
+                    'q1' => $r->q1,
+                    'q2' => $r->q2,
+                    'q3' => $r->q3,
+                    'otherReflections' => $r->other_reflections,
+                    'remarks' => $r->remarks,
+                    'submittedAt' => $r->submitted_at?->toDateTimeString(),
+                ])->values()->all(),
+            ];
+        }
+
+        $bestEver = max($bestEver, Streaks::bestRun(collect($liveResponses)->pluck('day')));
+
+        return ['attempts' => $attempts, 'bestEver' => $bestEver];
     }
 
     /**

@@ -656,6 +656,62 @@ class RpcTest extends TestCase
         $this->assertStringContainsString('Not authorized', $res['error']);
     }
 
+    public function test_mentor_sees_past_attempts_and_all_time_best_streak(): void
+    {
+        // Archived attempt 1: days 0-9, best run 10.
+        foreach (range(0, 9) as $d) {
+            ResponsesArchive::create([
+                'archive_id' => 'arch-1-'.$d,
+                'mentee_id' => 'mentee-1',
+                'day' => $d,
+                'q1' => 'old answer',
+                'submitted_at' => now()->subDays(50 - $d),
+                'attempt_no' => 1,
+                'archived_at' => now()->subDays(40),
+            ]);
+        }
+        // Archived attempt 2: days 0-4, best run 5.
+        foreach (range(0, 4) as $d) {
+            ResponsesArchive::create([
+                'archive_id' => 'arch-2-'.$d,
+                'mentee_id' => 'mentee-1',
+                'day' => $d,
+                'q1' => 'older answer',
+                'submitted_at' => now()->subDays(20 - $d),
+                'attempt_no' => 2,
+                'archived_at' => now()->subDays(10),
+            ]);
+        }
+        // Live attempt: days 0-11, best run 12 (the all-time best).
+        foreach (range(0, 11) as $d) {
+            Response::create([
+                'response_id' => 'resp-live-'.$d,
+                'mentee_id' => 'mentee-1',
+                'day' => $d,
+                'q1' => 'new answer', 'q2' => 'b', 'q3' => 'c',
+                'submitted_at' => now()->subDays(11 - $d),
+                'updated_at' => now()->subDays(11 - $d),
+            ]);
+        }
+
+        $res = $this->rpc('getMenteeRecord', [$this->mentorToken(), 'mentee-1']);
+        $this->assertTrue($res['ok']);
+        $this->assertCount(2, $res['pastAttempts']);
+
+        $first = $res['pastAttempts'][0];
+        $this->assertSame(1, $first['attempt']);
+        $this->assertSame(10, $first['daysDone']);
+        $this->assertSame(10, $first['bestStreak']);
+        $this->assertCount(10, $first['responses']);
+        $this->assertSame('old answer', $first['responses'][0]['q1']);
+
+        $this->assertSame(2, $res['pastAttempts'][1]['attempt']);
+        $this->assertSame(5, $res['pastAttempts'][1]['bestStreak']);
+
+        // All-time best includes the live attempt (12 > 10 > 5).
+        $this->assertSame(12, $res['allTimeBestStreak']);
+    }
+
     public function test_delist_requires_mentor_pin_and_blocks_login(): void
     {
         $token = $this->mentorToken();
