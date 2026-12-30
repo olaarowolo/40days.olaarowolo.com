@@ -186,7 +186,7 @@ abstract class Rpc
      * rows because comments are not attempt-scoped in the schema.
      * $responses is grouped by mentee_id; $comments by "menteeId:day".
      */
-    protected function recordsCsv(iterable $mentees, iterable $responses, iterable $comments): string
+    protected function recordsCsv(iterable $mentees, iterable $responses, iterable $comments, bool $archivesOnly = false): string
     {
         $menteeList = collect($mentees)->values();
         $archived = ResponsesArchive::whereIn('mentee_id', $menteeList->pluck('mentee_id'))->get()
@@ -208,17 +208,19 @@ abstract class Rpc
                     ]);
                 }
             }
-            foreach ($responses->get($m->mentee_id, collect())->sortBy('day') as $r) {
-                $hasAny = true;
-                $dayComments = $comments->get($m->mentee_id.':'.$r->day, collect())
-                    ->map(fn ($c) => $c->text)->implode(' | ');
-                fputcsv($fh, [
-                    $m->name, $m->email, $m->status, 'Current', (int) $r->day,
-                    $r->q1, $r->q2, $r->q3, $r->other_reflections, $r->remarks,
-                    $r->submitted_at?->toDateTimeString(), $dayComments,
-                ]);
+            if (! $archivesOnly) {
+                foreach ($responses->get($m->mentee_id, collect())->sortBy('day') as $r) {
+                    $hasAny = true;
+                    $dayComments = $comments->get($m->mentee_id.':'.$r->day, collect())
+                        ->map(fn ($c) => $c->text)->implode(' | ');
+                    fputcsv($fh, [
+                        $m->name, $m->email, $m->status, 'Current', (int) $r->day,
+                        $r->q1, $r->q2, $r->q3, $r->other_reflections, $r->remarks,
+                        $r->submitted_at?->toDateTimeString(), $dayComments,
+                    ]);
+                }
             }
-            if (! $hasAny) {
+            if (! $hasAny && ! $archivesOnly) {
                 fputcsv($fh, [$m->name, $m->email, $m->status, '', '', '', '', '', '', '', '', '']);
             }
         }

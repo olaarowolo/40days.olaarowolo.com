@@ -785,6 +785,89 @@ class RpcTest extends TestCase
         Mail::assertQueued(MentorCertificateMail::class, 1);
     }
 
+    public function test_mentor_can_export_archive_records_csv(): void
+    {
+        ResponsesArchive::create([
+            'archive_id' => 'arch-1-0',
+            'mentee_id' => 'mentee-1',
+            'day' => 0,
+            'q1' => 'archived answer',
+            'submitted_at' => now()->subDays(50),
+            'attempt_no' => 1,
+            'archived_at' => now()->subDays(40),
+        ]);
+        Response::create([
+            'response_id' => 'resp-1',
+            'mentee_id' => 'mentee-1',
+            'day' => 0,
+            'q1' => 'live answer', 'q2' => 'b', 'q3' => 'c',
+            'submitted_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $mentorToken = $this->mentorToken();
+        $res = $this->rpc('exportMenteeArchiveCsv', [$mentorToken, 'mentee-1']);
+        $this->assertTrue($res['ok']);
+        $this->assertStringContainsString('archive-', $res['filename']);
+        $this->assertStringContainsString('Attempt 1', $res['csv']);
+        $this->assertStringContainsString('archived answer', $res['csv']);
+        $this->assertStringNotContainsString('live answer', $res['csv']);
+        $this->assertStringNotContainsString('Current', $res['csv']);
+
+        // Another mentor's mentee is rejected.
+        $cred = Pins::hash('3333');
+        $otherMentor = Mentor::create([
+            'mentor_id' => 'mentor-2', 'name' => 'Other', 'email' => 'other@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'], 'created_at' => now(),
+        ]);
+        $cred = Pins::hash('4444');
+        Mentee::create([
+            'mentee_id' => 'mentee-9', 'name' => 'Outsider', 'email' => 'outsider@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'],
+            'mentor_email' => $otherMentor->email, 'start_date' => now()->toDateString(), 'created_at' => now(),
+        ]);
+        $res = $this->rpc('exportMenteeArchiveCsv', [$mentorToken, 'mentee-9']);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('Not authorized', $res['error']);
+
+        // A mentee session cannot use the mentor archive export.
+        $menteeToken = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('exportMenteeArchiveCsv', [$menteeToken, 'mentee-1']);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('Not authorized', $res['error']);
+    }
+
+    public function test_send_mentor_certificates_force_and_resend_mentee(): void
+    {
+        $this->mentee->update(['status' => 'completed', 'ended_at' => now()]);
+        JourneyCompletion::create([
+            'mentee_id' => 'mentee-1',
+            'days_done' => 40,
+            'longest_streak' => 40,
+            'certificate_code' => '40D-TEST1234',
+            'certificate_issued_at' => now(),
+            'mentor_certificate_sent_at' => now()->subDay(),
+            'created_at' => now(),
+        ]);
+
+        // Already notified: skipped without --force.
+        $this->artisan('app:send-mentor-certificates')->assertSuccessful();
+        Mail::assertNothingQueued();
+
+        // --force resends the mentor copy even when already notified.
+        $this->artisan('app:send-mentor-certificates', ['--force' => true])->assertSuccessful();
+        Mail::assertQueued(MentorCertificateMail::class, 1);
+
+        // --resend-mentee also queues the mentee's own completion email.
+        $this->artisan('app:send-mentor-certificates', ['--force' => true, '--resend-mentee' => true])->assertSuccessful();
+        Mail::assertQueued(CompletedMail::class, fn ($mail) => $mail->recipient === 'grace@example.com');
+        Mail::assertQueued(MentorCertificateMail::class, 2);
+
+        // A mentee_id argument targets a single mentee.
+        $this->artisan('app:send-mentor-certificates', ['--force' => true, 'mentee_id' => 'mentee-1'])->assertSuccessful();
+        Mail::assertQueued(MentorCertificateMail::class, 3);
+    }
+
     public function test_delist_requires_mentor_pin_and_blocks_login(): void
     {
         $token = $this->mentorToken();

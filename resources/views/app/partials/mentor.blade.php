@@ -36,6 +36,7 @@
         <div class="stats" id="mdStats"></div>
         <div class="actions" style="margin-top:var(--space-sm)">
           <button type="button" class="btn btn-ghost btn-sm" id="exportMenteeRecordBtn">Export this record (CSV)</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportMenteeArchiveBtn">Export archive records (CSV)</button>
         </div>
         <div class="field md-start-field" style="margin-top:var(--space-sm);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <label for="setStartDate" style="margin:0;font-size:.85rem">Set start date (day 0) <span style="color:var(--color-muted-foreground);font-size:.75rem">(dd/mm/yyyy)</span></label>
