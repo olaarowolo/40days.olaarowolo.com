@@ -51,6 +51,7 @@ class RpcController extends Controller
         'claimInvite' => ['mentor', 'claimInvite'],
         'listMentees' => ['mentor', 'listMentees'],
         'exportMenteesCsv' => ['mentor', 'exportMenteesCsv'],
+        'exportMenteeRecordCsv' => ['mentor', 'exportMenteeRecordCsv'],
         'getMenteeRecord' => ['mentor', 'getMenteeRecord'],
         'addComment' => ['mentor', 'addComment'],
         'saveMentorRemark' => ['mentor', 'saveMentorRemark'],

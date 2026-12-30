@@ -613,6 +613,46 @@ class RpcTest extends TestCase
         $this->assertStringContainsString('Not authorized', $res['error']);
     }
 
+    public function test_mentor_can_export_single_mentee_record_csv(): void
+    {
+        Response::create([
+            'response_id' => 'resp-1',
+            'mentee_id' => 'mentee-1',
+            'day' => 5,
+            'q1' => 'Single word', 'q2' => 'b', 'q3' => 'c',
+            'submitted_at' => now()->subDays(2),
+            'updated_at' => now()->subDays(2),
+        ]);
+
+        $res = $this->rpc('exportMenteeRecordCsv', [$this->mentorToken(), 'mentee-1']);
+        $this->assertTrue($res['ok']);
+        $this->assertStringContainsString('record-grace-', $res['filename']);
+        $this->assertStringContainsString('grace@example.com', $res['csv']);
+        $this->assertStringContainsString('Single word', $res['csv']);
+
+        // Another mentor's mentee is rejected.
+        $cred = Pins::hash('3333');
+        $otherMentor = Mentor::create([
+            'mentor_id' => 'mentor-2', 'name' => 'Other', 'email' => 'other@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'], 'created_at' => now(),
+        ]);
+        $cred = Pins::hash('4444');
+        Mentee::create([
+            'mentee_id' => 'mentee-9', 'name' => 'Outsider', 'email' => 'outsider@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'],
+            'mentor_email' => $otherMentor->email, 'start_date' => now()->toDateString(), 'created_at' => now(),
+        ]);
+        $res = $this->rpc('exportMenteeRecordCsv', [$this->mentorToken(), 'mentee-9']);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('Not authorized', $res['error']);
+
+        // A mentee session cannot use the mentor export.
+        $menteeToken = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('exportMenteeRecordCsv', [$menteeToken, 'mentee-1']);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('Not authorized', $res['error']);
+    }
+
     public function test_delist_requires_mentor_pin_and_blocks_login(): void
     {
         $token = $this->mentorToken();

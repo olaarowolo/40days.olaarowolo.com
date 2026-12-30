@@ -458,6 +458,10 @@
       if(hasServer) return callServer("exportMyRecordCsv", session.token);
       return Promise.resolve({ok:false,error:"CSV export requires the hosted tracker."});
     },
+    exportMenteeRecordCsv: function(menteeId){
+      if(hasServer) return callServer("exportMenteeRecordCsv", session.token, menteeId);
+      return Promise.resolve({ok:false,error:"CSV export requires the hosted tracker."});
+    },
     listMentees: function(){
       if(hasServer) return callServer("listMentees", session.token);
       var mentees = localMentees(); var all = localResponses();
@@ -1954,6 +1958,13 @@
     $("exportMyRecordCsv").addEventListener("click", function(){
       api.exportMyRecordCsv().then(function(res){
         if(!res.ok){ toast(res.error || "Could not export your record."); return; }
+        downloadCsv(res);
+        toast("CSV exported.");
+      });
+    });
+    $("exportMenteeRecordBtn").addEventListener("click", function(){
+      api.exportMenteeRecordCsv(mentorState.selectedId).then(function(res){
+        if(!res.ok){ toast(res.error || "Could not export this record."); return; }
         downloadCsv(res);
         toast("CSV exported.");
       });

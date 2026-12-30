@@ -125,6 +125,25 @@ class MentorRpc extends Rpc
         ];
     }
 
+    /** exportMenteeRecordCsv(token, menteeId) — CSV of one mentee's record. */
+    public function exportMenteeRecordCsv(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $mentee = Mentee::where('mentee_id', (string) ($args[1] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        Journey::finalizeIfEnded($mentee);
+
+        $responses = Response::where('mentee_id', $mentee->mentee_id)->get()->groupBy('mentee_id');
+        $comments = MentorComment::where('mentee_id', $mentee->mentee_id)->get()
+            ->groupBy(fn ($c) => $c->mentee_id.':'.$c->day);
+
+        return [
+            'ok' => true,
+            'filename' => 'record-'.Str::slug($mentee->name).'-'.now()->toDateString().'.csv',
+            'csv' => $this->recordsCsv(collect([$mentee]), $responses, $comments),
+        ];
+    }
+
     /** sendManualReminder(token, menteeId) — nudge a mentee who has not submitted today. */
     public function sendManualReminder(array $args): array
     {
