@@ -1449,6 +1449,9 @@
     row.appendChild(pill(m.daysDone + "/40 days", m.daysDone>0));
     row.appendChild(pill("Streak " + (m.currentStreak||0), (m.currentStreak||0)>0));
     row.appendChild(pill("Best " + (m.longestStreak||0), false));
+    if((m.allTimeBestStreak||0) > (m.longestStreak||0)){
+      row.appendChild(pill("Best ever " + m.allTimeBestStreak, false));
+    }
     row.appendChild(pill(m.submittedToday ? "Submitted today" : "Not submitted today", !!m.submittedToday));
     if(m.status === "completed"){ row.appendChild(pill("Completed", true)); }
     if(m.status === "delisted"){ row.appendChild(pill("Delisted", false)); }

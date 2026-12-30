@@ -710,6 +710,11 @@ class RpcTest extends TestCase
 
         // All-time best includes the live attempt (12 > 10 > 5).
         $this->assertSame(12, $res['allTimeBestStreak']);
+
+        // The dashboard card payload carries the same all-time best.
+        $row = $this->rpc('listMentees', [$this->mentorToken()])['mentees'][0];
+        $this->assertSame(12, $row['allTimeBestStreak']);
+        $this->assertSame(12, $row['longestStreak']);
     }
 
     public function test_delist_requires_mentor_pin_and_blocks_login(): void

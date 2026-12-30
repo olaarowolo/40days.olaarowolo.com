@@ -12,6 +12,7 @@ use App\Models\Mentor;
 use App\Models\MentorComment;
 use App\Models\Message;
 use App\Models\Response;
+use App\Models\ResponsesArchive;
 use App\Models\SubmissionApproval;
 use App\Support\Journey;
 use App\Support\Pins;
@@ -80,12 +81,17 @@ class MentorRpc extends Rpc
         $mentees = Mentee::where('mentor_email', $session['email'])->get();
         $mentees->each(fn ($m) => Journey::finalizeIfEnded($m));
         $responses = Response::whereIn('mentee_id', $mentees->pluck('mentee_id'))->get()->groupBy('mentee_id');
+        $archived = ResponsesArchive::whereIn('mentee_id', $mentees->pluck('mentee_id'))->get()->groupBy('mentee_id');
 
         return [
             'ok' => true,
-            'mentees' => $mentees->map(function ($m) use ($responses) {
+            'mentees' => $mentees->map(function ($m) use ($responses, $archived) {
                 $byDay = $this->byDay($responses->get($m->mentee_id, collect()));
                 $stats = Streaks::compute($m->toArray(), $byDay);
+                $bestEver = $stats['best'];
+                foreach ($archived->get($m->mentee_id, collect())->groupBy('attempt_no') as $attemptRows) {
+                    $bestEver = max($bestEver, Streaks::bestRun($attemptRows->pluck('day')));
+                }
 
                 return [
                     'menteeId' => $m->mentee_id,
@@ -97,6 +103,7 @@ class MentorRpc extends Rpc
                     'daysDone' => $stats['daysDone'],
                     'currentStreak' => $stats['current'],
                     'longestStreak' => $stats['best'],
+                    'allTimeBestStreak' => $bestEver,
                     'currentDay' => Streaks::currentDayFromStart($m->toArray()),
                     'submittedToday' => isset($byDay[Streaks::currentDayFromStart($m->toArray())]),
                     'status' => $m->status,
