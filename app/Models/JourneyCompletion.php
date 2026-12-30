@@ -11,12 +11,13 @@ class JourneyCompletion extends Model
 
     protected $fillable = [
         'mentee_id', 'days_done', 'longest_streak', 'certificate_code',
-        'certificate_issued_at', 'beyond_success_interested',
-        'beyond_success_enrolled_at', 'created_at',
+        'certificate_issued_at', 'mentor_certificate_sent_at',
+        'beyond_success_interested', 'beyond_success_enrolled_at', 'created_at',
     ];
 
     protected $casts = [
         'certificate_issued_at' => 'datetime',
+        'mentor_certificate_sent_at' => 'datetime',
         'beyond_success_enrolled_at' => 'datetime',
         'created_at' => 'datetime',
     ];

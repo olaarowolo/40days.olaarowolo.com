@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\CompletedMail;
 use App\Mail\MentorActivityMail;
+use App\Mail\MentorCertificateMail;
 use App\Mail\MessageMail;
 use App\Mail\PinResetMail;
 use App\Models\JourneyCompletion;
@@ -368,6 +369,9 @@ class RpcTest extends TestCase
 
         Mail::assertQueued(CompletedMail::class, fn ($mail) => $mail->recipient === 'grace@example.com'
             && $mail->certificateCode === $completion->certificate_code);
+        Mail::assertQueued(MentorCertificateMail::class, fn ($mail) => $mail->recipient === 'mara@example.com'
+            && $mail->certificateCode === $completion->certificate_code);
+        $this->assertNotNull($completion->fresh()->mentor_certificate_sent_at);
 
         $this->assertSame($completion->certificate_code, $res['certificateCode']);
         $this->assertStringContainsString('/certificate/40D-', $res['certificateUrl']);
@@ -715,6 +719,70 @@ class RpcTest extends TestCase
         $row = $this->rpc('listMentees', [$this->mentorToken()])['mentees'][0];
         $this->assertSame(12, $row['allTimeBestStreak']);
         $this->assertSame(12, $row['longestStreak']);
+    }
+
+    public function test_exports_include_archived_attempts(): void
+    {
+        ResponsesArchive::create([
+            'archive_id' => 'arch-1-0',
+            'mentee_id' => 'mentee-1',
+            'day' => 0,
+            'q1' => 'archived answer',
+            'submitted_at' => now()->subDays(50),
+            'attempt_no' => 1,
+            'archived_at' => now()->subDays(40),
+        ]);
+        Response::create([
+            'response_id' => 'resp-1',
+            'mentee_id' => 'mentee-1',
+            'day' => 0,
+            'q1' => 'live answer', 'q2' => 'b', 'q3' => 'c',
+            'submitted_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $mentorToken = $this->mentorToken();
+        foreach ([
+            $this->rpc('exportMenteesCsv', [$mentorToken]),
+            $this->rpc('exportMenteeRecordCsv', [$mentorToken, 'mentee-1']),
+        ] as $res) {
+            $this->assertTrue($res['ok']);
+            $this->assertStringContainsString('Attempt', $res['csv']);
+            $this->assertStringContainsString('Attempt 1', $res['csv']);
+            $this->assertStringContainsString('archived answer', $res['csv']);
+            $this->assertStringContainsString('Current', $res['csv']);
+            $this->assertStringContainsString('live answer', $res['csv']);
+        }
+
+        $menteeToken = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('exportMyRecordCsv', [$menteeToken]);
+        $this->assertTrue($res['ok']);
+        $this->assertStringContainsString('Attempt 1', $res['csv']);
+        $this->assertStringContainsString('archived answer', $res['csv']);
+        $this->assertStringContainsString('Current', $res['csv']);
+        $this->assertStringContainsString('live answer', $res['csv']);
+    }
+
+    public function test_send_mentor_certificates_command_notifies_once(): void
+    {
+        $this->mentee->update(['status' => 'completed', 'ended_at' => now()]);
+        $completion = JourneyCompletion::create([
+            'mentee_id' => 'mentee-1',
+            'days_done' => 40,
+            'longest_streak' => 40,
+            'certificate_code' => '40D-TEST1234',
+            'certificate_issued_at' => now(),
+            'created_at' => now(),
+        ]);
+
+        $this->artisan('app:send-mentor-certificates')->assertSuccessful();
+        Mail::assertQueued(MentorCertificateMail::class, fn ($mail) => $mail->recipient === 'mara@example.com'
+            && $mail->certificateCode === '40D-TEST1234');
+        $this->assertNotNull($completion->fresh()->mentor_certificate_sent_at);
+
+        // Re-running skips already-notified mentors.
+        $this->artisan('app:send-mentor-certificates')->assertSuccessful();
+        Mail::assertQueued(MentorCertificateMail::class, 1);
     }
 
     public function test_delist_requires_mentor_pin_and_blocks_login(): void

@@ -179,29 +179,47 @@ abstract class Rpc
     }
 
     /**
-     * Records CSV shared by the mentor and mentee exports: one row per
-     * mentee-day response, plus a blank row for mentees without responses.
+     * Records CSV shared by the mentor and mentee exports: archived
+     * attempts first (labelled "Attempt N"), then the current live
+     * responses ( labelled "Current" ), plus a blank row for mentees
+     * without any responses. Mentor comments are only attached to live
+     * rows because comments are not attempt-scoped in the schema.
      * $responses is grouped by mentee_id; $comments by "menteeId:day".
      */
     protected function recordsCsv(iterable $mentees, iterable $responses, iterable $comments): string
     {
-        $fh = fopen('php://temp', 'r+');
-        fputcsv($fh, ['Mentee', 'Email', 'Status', 'Day', 'Q1', 'Q2', 'Q3', 'Other Reflections', 'Remarks', 'Submitted At', 'Mentor Comments']);
+        $menteeList = collect($mentees)->values();
+        $archived = ResponsesArchive::whereIn('mentee_id', $menteeList->pluck('mentee_id'))->get()
+            ->groupBy('mentee_id');
 
-        foreach ($mentees as $m) {
-            $rows = $responses->get($m->mentee_id, collect())->sortBy('day');
-            if ($rows->isEmpty()) {
-                fputcsv($fh, [$m->name, $m->email, $m->status, '', '', '', '', '', '', '', '']);
-                continue;
+        $fh = fopen('php://temp', 'r+');
+        fputcsv($fh, ['Mentee', 'Email', 'Status', 'Attempt', 'Day', 'Q1', 'Q2', 'Q3', 'Other Reflections', 'Remarks', 'Submitted At', 'Mentor Comments']);
+
+        foreach ($menteeList as $m) {
+            $hasAny = false;
+            $attempts = $archived->get($m->mentee_id, collect())->groupBy('attempt_no')->sortKeys();
+            foreach ($attempts as $attemptNo => $rows) {
+                foreach ($rows->sortBy('day') as $r) {
+                    $hasAny = true;
+                    fputcsv($fh, [
+                        $m->name, $m->email, $m->status, 'Attempt '.$attemptNo, (int) $r->day,
+                        $r->q1, $r->q2, $r->q3, $r->other_reflections, $r->remarks,
+                        $r->submitted_at?->toDateTimeString(), '',
+                    ]);
+                }
             }
-            foreach ($rows as $r) {
+            foreach ($responses->get($m->mentee_id, collect())->sortBy('day') as $r) {
+                $hasAny = true;
                 $dayComments = $comments->get($m->mentee_id.':'.$r->day, collect())
                     ->map(fn ($c) => $c->text)->implode(' | ');
                 fputcsv($fh, [
-                    $m->name, $m->email, $m->status, (int) $r->day,
+                    $m->name, $m->email, $m->status, 'Current', (int) $r->day,
                     $r->q1, $r->q2, $r->q3, $r->other_reflections, $r->remarks,
                     $r->submitted_at?->toDateTimeString(), $dayComments,
                 ]);
+            }
+            if (! $hasAny) {
+                fputcsv($fh, [$m->name, $m->email, $m->status, '', '', '', '', '', '', '', '', '']);
             }
         }
 

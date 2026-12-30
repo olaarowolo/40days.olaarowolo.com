@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Mail\CompletedMail;
+use App\Mail\MentorCertificateMail;
 use App\Models\Mentee;
 use App\Models\JourneyCompletion;
 use App\Models\Response;
@@ -57,6 +58,15 @@ class Completion
                 $completion->certificate_code,
                 Reminders::magicLink($mentee),
             ));
+            Mail::to($mentee->mentor_email)->queue(new MentorCertificateMail(
+                $mentee->mentor_email,
+                $mentee->name,
+                $stats['daysDone'],
+                $stats['best'],
+                self::certificateUrl($completion->certificate_code),
+                $completion->certificate_code,
+            ));
+            $completion->update(['mentor_certificate_sent_at' => now()]);
         }
 
         return $completion;
