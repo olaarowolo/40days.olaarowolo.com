@@ -44,11 +44,13 @@ class RpcController extends Controller
         'buildInfo' => ['mentee', 'buildInfo'],
         'getMessages' => ['mentee', 'getMessages'],
         'sendMessageToMentor' => ['mentee', 'sendMessageToMentor'],
+        'exportMyRecordCsv' => ['mentee', 'exportMyRecordCsv'],
         'enrollBeyondSuccess' => ['mentee', 'enrollBeyondSuccess'],
 
         'createInvite' => ['mentor', 'createInvite'],
         'claimInvite' => ['mentor', 'claimInvite'],
         'listMentees' => ['mentor', 'listMentees'],
+        'exportMenteesCsv' => ['mentor', 'exportMenteesCsv'],
         'getMenteeRecord' => ['mentor', 'getMenteeRecord'],
         'addComment' => ['mentor', 'addComment'],
         'saveMentorRemark' => ['mentor', 'saveMentorRemark'],

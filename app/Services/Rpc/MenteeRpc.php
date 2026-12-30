@@ -362,6 +362,27 @@ class MenteeRpc extends Rpc
         return ['ok' => true];
     }
 
+    /** exportMyRecordCsv(token) — CSV of the signed-in mentee's own record. */
+    public function exportMyRecordCsv(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentee');
+        $mentee = $this->menteeByEmail($session['email']);
+        if (! $mentee) {
+            throw new \RuntimeException('Mentee not found.');
+        }
+        Journey::finalizeIfEnded($mentee);
+
+        $responses = Response::where('mentee_id', $mentee->mentee_id)->get()->groupBy('mentee_id');
+        $comments = MentorComment::where('mentee_id', $mentee->mentee_id)->get()
+            ->groupBy(fn ($c) => $c->mentee_id.':'.$c->day);
+
+        return [
+            'ok' => true,
+            'filename' => 'my-record-'.now()->toDateString().'.csv',
+            'csv' => $this->recordsCsv(collect([$mentee]), $responses, $comments),
+        ];
+    }
+
     /** enrollBeyondSuccess(token) — record interest in the Beyond Success programme after completion. */
     public function enrollBeyondSuccess(array $args): array
     {

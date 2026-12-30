@@ -450,6 +450,14 @@
       if(hasServer) return callServer("getBlackPage", session.token);
       return Promise.resolve(readJSON(LS.blackpage, []));
     },
+    exportMenteesCsv: function(){
+      if(hasServer) return callServer("exportMenteesCsv", session.token);
+      return Promise.resolve({ok:false,error:"CSV export requires the hosted tracker."});
+    },
+    exportMyRecordCsv: function(){
+      if(hasServer) return callServer("exportMyRecordCsv", session.token);
+      return Promise.resolve({ok:false,error:"CSV export requires the hosted tracker."});
+    },
     listMentees: function(){
       if(hasServer) return callServer("listMentees", session.token);
       var mentees = localMentees(); var all = localResponses();
@@ -1928,6 +1936,28 @@
     }
 
     $("refreshMentees").addEventListener("click", loadMenteeList);
+    function downloadCsv(res){
+      var blob = new Blob(["\ufeff" + res.csv], {type:"text/csv;charset=utf-8;"});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = res.filename || "records.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+    $("exportMenteesCsv").addEventListener("click", function(){
+      api.exportMenteesCsv().then(function(res){
+        if(!res.ok){ toast(res.error || "Could not export records."); return; }
+        downloadCsv(res);
+        toast("CSV exported.");
+      });
+    });
+    $("exportMyRecordCsv").addEventListener("click", function(){
+      api.exportMyRecordCsv().then(function(res){
+        if(!res.ok){ toast(res.error || "Could not export your record."); return; }
+        downloadCsv(res);
+        toast("CSV exported.");
+      });
+    });
     $("backToList").addEventListener("click", loadMenteeList);
     if($("refreshMessages")) $("refreshMessages").addEventListener("click", loadMessages);
 

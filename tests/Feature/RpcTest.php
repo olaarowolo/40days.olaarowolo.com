@@ -9,6 +9,7 @@ use App\Mail\PinResetMail;
 use App\Models\JourneyCompletion;
 use App\Models\Mentee;
 use App\Models\Mentor;
+use App\Models\MentorComment;
 use App\Models\Response;
 use App\Models\ResponsesArchive;
 use App\Support\PinReset;
@@ -498,6 +499,118 @@ class RpcTest extends TestCase
         $this->artisan('app:backfill-completions', ['--no-mail' => true])->assertSuccessful();
         $this->assertSame(1, JourneyCompletion::where('mentee_id', 'mentee-1')->count());
         Mail::assertNothingQueued();
+    }
+
+    public function test_mentor_can_export_own_mentee_records_csv(): void
+    {
+        Response::create([
+            'response_id' => 'resp-1',
+            'mentee_id' => 'mentee-1',
+            'day' => 5,
+            'q1' => 'God says A', 'q2' => 'Apply B', 'q3' => 'Step C',
+            'other_reflections' => 'Extra', 'remarks' => 'Note',
+            'submitted_at' => now()->subDays(2),
+            'updated_at' => now()->subDays(2),
+        ]);
+        MentorComment::create([
+            'comment_id' => 'comment-1',
+            'mentee_id' => 'mentee-1',
+            'mentor_email' => 'mara@example.com',
+            'author' => 'mentor',
+            'day' => 5,
+            'text' => 'Well done',
+            'created_at' => now(),
+        ]);
+
+        // A mentee without responses still gets a row in the export.
+        $cred = Pins::hash('5555');
+        Mentee::create([
+            'mentee_id' => 'mentee-8', 'name' => 'NoResponses', 'email' => 'noresponses@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'],
+            'mentor_email' => 'mara@example.com', 'start_date' => now()->toDateString(), 'created_at' => now(),
+        ]);
+
+        // Another mentor's mentee must not appear in the export.
+        $cred = Pins::hash('3333');
+        $otherMentor = Mentor::create([
+            'mentor_id' => 'mentor-2', 'name' => 'Other', 'email' => 'other@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'], 'created_at' => now(),
+        ]);
+        $cred = Pins::hash('4444');
+        Mentee::create([
+            'mentee_id' => 'mentee-9', 'name' => 'Outsider', 'email' => 'outsider@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'],
+            'mentor_email' => $otherMentor->email, 'start_date' => now()->toDateString(), 'created_at' => now(),
+        ]);
+        Response::create([
+            'response_id' => 'resp-9', 'mentee_id' => 'mentee-9', 'day' => 1,
+            'q1' => 'x', 'q2' => 'y', 'q3' => 'z',
+            'submitted_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $res = $this->rpc('exportMenteesCsv', [$this->mentorToken()]);
+        $this->assertTrue($res['ok']);
+        $this->assertStringContainsString('mentee-records-', $res['filename']);
+        $this->assertStringContainsString('grace@example.com', $res['csv']);
+        $this->assertStringContainsString('God says A', $res['csv']);
+        $this->assertStringContainsString('Well done', $res['csv']);
+        $this->assertStringNotContainsString('outsider@example.com', $res['csv']);
+
+        $this->assertStringContainsString('noresponses@example.com', $res['csv']);
+
+        // A mentee session cannot export.
+        $menteeToken = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('exportMenteesCsv', [$menteeToken]);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('Not authorized', $res['error']);
+    }
+
+    public function test_mentee_can_export_own_record_csv(): void
+    {
+        Response::create([
+            'response_id' => 'resp-1',
+            'mentee_id' => 'mentee-1',
+            'day' => 5,
+            'q1' => 'My word', 'q2' => 'My apply', 'q3' => 'My step',
+            'submitted_at' => now()->subDays(2),
+            'updated_at' => now()->subDays(2),
+        ]);
+        MentorComment::create([
+            'comment_id' => 'comment-1',
+            'mentee_id' => 'mentee-1',
+            'mentor_email' => 'mara@example.com',
+            'author' => 'mentor',
+            'day' => 5,
+            'text' => 'Mentor note',
+            'created_at' => now(),
+        ]);
+
+        // Another mentee's record must not appear.
+        $cred = Pins::hash('6666');
+        Mentee::create([
+            'mentee_id' => 'mentee-7', 'name' => 'OtherMentee', 'email' => 'othermentee@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'],
+            'mentor_email' => 'mara@example.com', 'start_date' => now()->toDateString(), 'created_at' => now(),
+        ]);
+        Response::create([
+            'response_id' => 'resp-7', 'mentee_id' => 'mentee-7', 'day' => 1,
+            'q1' => 'x', 'q2' => 'y', 'q3' => 'z',
+            'submitted_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('exportMyRecordCsv', [$token]);
+        $this->assertTrue($res['ok']);
+        $this->assertStringContainsString('my-record-', $res['filename']);
+        $this->assertStringContainsString('grace@example.com', $res['csv']);
+        $this->assertStringContainsString('My word', $res['csv']);
+        $this->assertStringContainsString('Mentor note', $res['csv']);
+        $this->assertStringNotContainsString('othermentee@example.com', $res['csv']);
+
+        // A mentor session cannot use the mentee export.
+        $res = $this->rpc('exportMyRecordCsv', [$this->mentorToken()]);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('Not authorized', $res['error']);
     }
 
     public function test_delist_requires_mentor_pin_and_blocks_login(): void

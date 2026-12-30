@@ -14,6 +14,7 @@
         <h2 style="font-size:1.2rem">Mentees</h2>
         <div style="display:flex;gap:var(--space-sm)">
           <button type="button" class="btn btn-secondary btn-sm" id="inviteToggle">Invite mentee</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportMenteesCsv">Export CSV</button>
           <button type="button" class="btn btn-ghost btn-sm" id="refreshMentees">Refresh</button>
         </div>
       </div>

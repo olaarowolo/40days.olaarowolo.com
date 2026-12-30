@@ -138,4 +138,38 @@ abstract class Rpc
 
         return $byDay;
     }
+
+    /**
+     * Records CSV shared by the mentor and mentee exports: one row per
+     * mentee-day response, plus a blank row for mentees without responses.
+     * $responses is grouped by mentee_id; $comments by "menteeId:day".
+     */
+    protected function recordsCsv(iterable $mentees, iterable $responses, iterable $comments): string
+    {
+        $fh = fopen('php://temp', 'r+');
+        fputcsv($fh, ['Mentee', 'Email', 'Status', 'Day', 'Q1', 'Q2', 'Q3', 'Other Reflections', 'Remarks', 'Submitted At', 'Mentor Comments']);
+
+        foreach ($mentees as $m) {
+            $rows = $responses->get($m->mentee_id, collect())->sortBy('day');
+            if ($rows->isEmpty()) {
+                fputcsv($fh, [$m->name, $m->email, $m->status, '', '', '', '', '', '', '', '']);
+                continue;
+            }
+            foreach ($rows as $r) {
+                $dayComments = $comments->get($m->mentee_id.':'.$r->day, collect())
+                    ->map(fn ($c) => $c->text)->implode(' | ');
+                fputcsv($fh, [
+                    $m->name, $m->email, $m->status, (int) $r->day,
+                    $r->q1, $r->q2, $r->q3, $r->other_reflections, $r->remarks,
+                    $r->submitted_at?->toDateTimeString(), $dayComments,
+                ]);
+            }
+        }
+
+        rewind($fh);
+        $csv = stream_get_contents($fh);
+        fclose($fh);
+
+        return $csv;
+    }
 }
