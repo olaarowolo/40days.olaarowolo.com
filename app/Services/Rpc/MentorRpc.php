@@ -252,7 +252,7 @@ class MentorRpc extends Rpc
             ])->all(),
             'progress' => [
                 'completed' => $completed,
-                'completedCount' => count($completed),
+                'completedCount' => min(count($completed), Streaks::JOURNEY_DAYS),
                 'currentDay' => $currentDay,
                 'currentStreak' => $stats['current'],
                 'longestStreak' => $stats['best'],

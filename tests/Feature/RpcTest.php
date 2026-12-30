@@ -446,6 +446,9 @@ class RpcTest extends TestCase
         $this->assertSame(40, $row['daysDone']);
         $this->assertSame(40, $row['longestStreak']);
         $this->assertSame(40, $row['currentStreak']);
+
+        $record = $this->rpc('getMenteeRecord', [$mentorToken, 'mentee-1']);
+        $this->assertSame(40, $record['progress']['completedCount']);
     }
 
     public function test_backfill_completions_for_already_completed_mentees(): void
