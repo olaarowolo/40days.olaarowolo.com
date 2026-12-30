@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JourneyCompletion;
+use App\Models\Mentor;
 
 class CertificateController extends Controller
 {
@@ -13,6 +14,7 @@ class CertificateController extends Controller
             abort(404);
         }
         $mentee = $completion->mentee;
+        $mentor = $mentee ? Mentor::where('email', $mentee->mentor_email)->first() : null;
 
         return view('certificate', [
             'name' => $mentee?->name ?? 'Graduate',
@@ -20,7 +22,7 @@ class CertificateController extends Controller
             'longestStreak' => $completion->longest_streak,
             'code' => $completion->certificate_code,
             'issuedAt' => $completion->certificate_issued_at ?? $completion->created_at,
-            'mentorName' => $mentee?->mentor_email ?? '',
+            'mentorName' => $mentor?->name ?? ($mentee?->mentor_email ?? ''),
         ]);
     }
 }
