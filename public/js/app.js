@@ -466,6 +466,10 @@
       if(hasServer) return callServer("exportMenteeArchiveCsv", session.token, menteeId);
       return Promise.resolve({ok:false,error:"CSV export requires the hosted tracker."});
     },
+    resendCompletionEmails: function(menteeId){
+      if(hasServer) return callServer("resendCompletionEmails", session.token, menteeId);
+      return Promise.resolve({ok:false,error:"Resend requires the hosted tracker."});
+    },
     listMentees: function(){
       if(hasServer) return callServer("listMentees", session.token);
       var mentees = localMentees(); var all = localResponses();
@@ -1463,6 +1467,19 @@
     var open = document.createElement("button"); open.type = "button"; open.className = "btn btn-primary btn-sm"; open.textContent = "Open";
     open.addEventListener("click", function(ev){ ev.stopPropagation(); openMentee(m.menteeId); });
     actions.appendChild(open);
+    if(m.status === "completed"){
+      var resend = document.createElement("button"); resend.type = "button"; resend.className = "btn btn-ghost btn-sm"; resend.textContent = "Resend certificate";
+      resend.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        resend.disabled = true; resend.textContent = "Sending...";
+        api.resendCompletionEmails(m.menteeId).then(function(r){
+          if(r && r.ok){ toast("Certificate emails queued for " + (m.firstName || "mentee")); }
+          else { toast((r && r.error) || "Could not resend"); }
+          resend.disabled = false; resend.textContent = "Resend certificate";
+        }).catch(function(){ toast("Could not resend"); resend.disabled = false; resend.textContent = "Resend certificate"; });
+      });
+      actions.appendChild(resend);
+    }
     if(m.status === "active" && !m.submittedToday){
       var remind = document.createElement("button"); remind.type = "button"; remind.className = "btn btn-ghost btn-sm"; remind.textContent = "Send reminder";
       remind.addEventListener("click", function(ev){
@@ -1649,6 +1666,8 @@
   function renderMentorDetail(res){
     var m = res.mentee || {};
     $("mdName").textContent = m.firstName || "Mentee";
+    var resendBtn = $("resendCertificateBtn");
+    if(resendBtn) resendBtn.hidden = m.status !== "completed";
     var sd = m.StartDate ? new Date(m.StartDate).toISOString().slice(0,10) : null;
     $("mdMeta").textContent = [m.email, sd ? ("Start " + sd) : "", m.lastAccessAt ? ("Last active " + formatDateTime(m.lastAccessAt)) : "Never signed in"].filter(Boolean).join(" \u00b7 ");
     $("setStartDate").value = sd || "";
@@ -2022,6 +2041,14 @@
         downloadCsv(res);
         toast("Archive CSV exported.");
       });
+    });
+    $("resendCertificateBtn").addEventListener("click", function(){
+      var btn = this; btn.disabled = true;
+      api.resendCompletionEmails(mentorState.selectedId).then(function(res){
+        if(!res.ok){ toast(res.error || "Could not resend"); btn.disabled = false; return; }
+        toast("Certificate emails queued.");
+        btn.disabled = false;
+      }).catch(function(){ toast("Could not resend"); btn.disabled = false; });
     });
     $("backToList").addEventListener("click", loadMenteeList);
     if($("refreshMessages")) $("refreshMessages").addEventListener("click", loadMessages);

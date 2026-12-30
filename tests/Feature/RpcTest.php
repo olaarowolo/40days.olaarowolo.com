@@ -868,6 +868,35 @@ class RpcTest extends TestCase
         Mail::assertQueued(MentorCertificateMail::class, 3);
     }
 
+    public function test_mentor_can_resend_completion_emails(): void
+    {
+        $this->mentee->update(['status' => 'completed', 'ended_at' => now()]);
+        JourneyCompletion::create([
+            'mentee_id' => 'mentee-1',
+            'days_done' => 40,
+            'longest_streak' => 40,
+            'certificate_code' => '40D-TEST1234',
+            'certificate_issued_at' => now(),
+            'created_at' => now(),
+        ]);
+
+        $res = $this->rpc('resendCompletionEmails', [$this->mentorToken(), 'mentee-1']);
+        $this->assertTrue($res['ok']);
+        Mail::assertQueued(MentorCertificateMail::class, fn ($mail) => $mail->recipient === 'mara@example.com');
+        Mail::assertQueued(CompletedMail::class, fn ($mail) => $mail->recipient === 'grace@example.com');
+
+        // A mentee without a completed journey cannot be resent.
+        $cred = Pins::hash('6666');
+        Mentee::create([
+            'mentee_id' => 'mentee-7', 'name' => 'ActiveMentee', 'email' => 'active@example.com',
+            'pin_hash' => $cred['hash'], 'salt' => $cred['salt'],
+            'mentor_email' => 'mara@example.com', 'start_date' => now()->toDateString(), 'created_at' => now(),
+        ]);
+        $res = $this->rpc('resendCompletionEmails', [$this->mentorToken(), 'mentee-7']);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('no completed journey', $res['error']);
+    }
+
     public function test_delist_requires_mentor_pin_and_blocks_login(): void
     {
         $token = $this->mentorToken();

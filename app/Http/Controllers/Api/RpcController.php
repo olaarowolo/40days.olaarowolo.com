@@ -53,6 +53,7 @@ class RpcController extends Controller
         'exportMenteesCsv' => ['mentor', 'exportMenteesCsv'],
         'exportMenteeRecordCsv' => ['mentor', 'exportMenteeRecordCsv'],
         'exportMenteeArchiveCsv' => ['mentor', 'exportMenteeArchiveCsv'],
+        'resendCompletionEmails' => ['mentor', 'resendCompletionEmails'],
         'getMenteeRecord' => ['mentor', 'getMenteeRecord'],
         'addComment' => ['mentor', 'addComment'],
         'saveMentorRemark' => ['mentor', 'saveMentorRemark'],

@@ -2,11 +2,14 @@
 
 namespace App\Services\Rpc;
 
+use App\Mail\CompletedMail;
 use App\Mail\InviteMail;
+use App\Mail\MentorCertificateMail;
 use App\Mail\ReminderMail;
 use App\Mail\StreakBrokenMail;
 use App\Models\BackdateApproval;
 use App\Models\Invite;
+use App\Models\JourneyCompletion;
 use App\Models\Mentee;
 use App\Models\Mentor;
 use App\Models\MentorComment;
@@ -14,6 +17,7 @@ use App\Models\Message;
 use App\Models\Response;
 use App\Models\ResponsesArchive;
 use App\Models\SubmissionApproval;
+use App\Support\Completion;
 use App\Support\Journey;
 use App\Support\Pins;
 use App\Support\Reminders;
@@ -163,6 +167,38 @@ class MentorRpc extends Rpc
             'filename' => 'archive-'.Str::slug($mentee->name).'-'.now()->toDateString().'.csv',
             'csv' => $this->recordsCsv(collect([$mentee]), collect(), collect(), true),
         ];
+    }
+
+    /** resendCompletionEmails(token, menteeId) — resend certificate emails for a completed mentee. */
+    public function resendCompletionEmails(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $mentee = Mentee::where('mentee_id', (string) ($args[1] ?? ''))->first();
+        $this->assertOwns($session, $mentee);
+        $completion = JourneyCompletion::where('mentee_id', $mentee->mentee_id)->first();
+        if (! $completion) {
+            throw new \RuntimeException($mentee->name.' has no completed journey to resend.');
+        }
+        Mail::to($mentee->mentor_email)->queue(new MentorCertificateMail(
+            $mentee->mentor_email,
+            $mentee->name,
+            $completion->days_done,
+            $completion->longest_streak,
+            Completion::certificateUrl($completion->certificate_code),
+            $completion->certificate_code,
+        ));
+        Mail::to($mentee->email)->queue(new CompletedMail(
+            $mentee->email,
+            $mentee->name,
+            $completion->days_done,
+            $completion->longest_streak,
+            Completion::certificateUrl($completion->certificate_code),
+            $completion->certificate_code,
+            Reminders::magicLink($mentee),
+        ));
+        $completion->update(['mentor_certificate_sent_at' => now()]);
+
+        return ['ok' => true];
     }
 
     /** sendManualReminder(token, menteeId) — nudge a mentee who has not submitted today. */
