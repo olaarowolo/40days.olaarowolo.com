@@ -899,6 +899,24 @@ class RpcTest extends TestCase
         $this->assertStringContainsString('no completed journey', $res['error']);
     }
 
+    public function test_mentor_can_update_their_name(): void
+    {
+        $res = $this->rpc('updateMentorName', [$this->mentorToken(), 'Mara W.']);
+        $this->assertTrue($res['ok']);
+        $this->assertSame('Mara W.', $res['name']);
+        $this->assertSame('Mara W.', $this->mentor->fresh()->name);
+
+        // Invalid names are rejected.
+        $res = $this->rpc('updateMentorName', [$this->mentorToken(), 'x']);
+        $this->assertFalse($res['ok']);
+
+        // A mentee session cannot update the mentor name.
+        $menteeToken = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('updateMentorName', [$menteeToken, 'New Name']);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('Not authorized', $res['error']);
+    }
+
     public function test_delist_requires_mentor_pin_and_blocks_login(): void
     {
         $token = $this->mentorToken();

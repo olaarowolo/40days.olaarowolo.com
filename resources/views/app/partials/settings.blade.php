@@ -8,6 +8,22 @@
         <div class="stat"><span class="n" id="settingsRole">&ndash;</span><span class="l">Role</span></div>
         <div class="stat"><span class="n" id="settingsEmail">&ndash;</span><span class="l">Email</span></div>
       </div>
+      <div id="mentorNameEdit" hidden>
+        <div class="actions" style="margin-top:var(--space-sm)">
+          <button type="button" class="btn btn-secondary btn-sm" id="editNameBtn">Edit name</button>
+        </div>
+        <form id="nameForm" hidden style="margin-top:var(--space-sm)">
+          <div class="field">
+            <label for="newName">Full name</label>
+            <input type="text" id="newName" maxlength="120" autocomplete="name">
+          </div>
+          <p class="form-err" id="nameErr"></p>
+          <div class="actions">
+            <button type="submit" class="btn btn-primary btn-sm">Save name</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="cancelNameBtn">Cancel</button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <div class="card" style="margin-bottom:var(--space-lg)">

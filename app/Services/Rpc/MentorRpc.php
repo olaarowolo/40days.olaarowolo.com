@@ -169,6 +169,23 @@ class MentorRpc extends Rpc
         ];
     }
 
+    /** updateMentorName(token, name) — update the signed-in mentor's display name. */
+    public function updateMentorName(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentor');
+        $name = trim((string) ($args[1] ?? ''));
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 120) {
+            throw new \InvalidArgumentException('Name must be between 2 and 120 characters.');
+        }
+        $mentor = $this->mentorByEmail($session['email']);
+        if (! $mentor) {
+            throw new \RuntimeException('Mentor not found.');
+        }
+        $mentor->update(['name' => $name]);
+
+        return ['ok' => true, 'name' => $mentor->name];
+    }
+
     /** resendCompletionEmails(token, menteeId) — resend certificate emails for a completed mentee. */
     public function resendCompletionEmails(array $args): array
     {

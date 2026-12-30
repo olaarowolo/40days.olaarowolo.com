@@ -470,6 +470,10 @@
       if(hasServer) return callServer("resendCompletionEmails", session.token, menteeId);
       return Promise.resolve({ok:false,error:"Resend requires the hosted tracker."});
     },
+    updateMentorName: function(name){
+      if(hasServer) return callServer("updateMentorName", session.token, name);
+      return Promise.resolve({ok:false,error:"Profile editing requires the hosted tracker."});
+    },
     listMentees: function(){
       if(hasServer) return callServer("listMentees", session.token);
       var mentees = localMentees(); var all = localResponses();
@@ -1853,6 +1857,14 @@
     setText("settingsName", name || "\u2014");
     setText("settingsRole", role);
     setText("settingsEmail", session.email || "\u2014");
+    var nameEdit = $("mentorNameEdit");
+    if(nameEdit){
+      nameEdit.hidden = session.role !== "mentor";
+      var nameInput = $("newName"); if(nameInput) nameInput.value = name;
+      var nameForm = $("nameForm"); if(nameForm) nameForm.hidden = true;
+      var editBtn = $("editNameBtn"); if(editBtn) editBtn.hidden = false;
+      var nameErr = $("nameErr"); if(nameErr) nameErr.textContent = "";
+    }
     var err = $("changePinErr"); if(err) err.textContent = "";
     var expErr = $("exportErr"); if(expErr) expErr.textContent = "";
     var pinForm = $("changePinForm"); if(pinForm) pinForm.reset();
@@ -1973,6 +1985,33 @@
 
     if($("headerSignOut")) $("headerSignOut").addEventListener("click", signOut);
     if($("changePinForm")) $("changePinForm").addEventListener("submit", changePin);
+    if($("editNameBtn")) $("editNameBtn").addEventListener("click", function(){
+      $("nameForm").hidden = false;
+      this.hidden = true;
+      $("newName").focus();
+    });
+    if($("cancelNameBtn")) $("cancelNameBtn").addEventListener("click", function(){
+      $("nameForm").hidden = true;
+      $("editNameBtn").hidden = false;
+      var err = $("nameErr"); if(err) err.textContent = "";
+    });
+    if($("nameForm")) $("nameForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      var err = $("nameErr"); if(err) err.textContent = "";
+      var name = $("newName").value.trim();
+      if(name.length < 2){ if(err) err.textContent = "Please enter your full name."; return; }
+      var btn = this.querySelector("button[type=submit]"); if(btn) btn.disabled = true;
+      api.updateMentorName(name).then(function(res){
+        if(btn) btn.disabled = false;
+        if(!res || !res.ok){ if(err) err.textContent = (res && res.error) || "Could not update name."; return; }
+        session.firstName = res.name || name;
+        try { sessionStorage.setItem(LS.session, JSON.stringify(session)); } catch(e){}
+        setText("settingsName", session.firstName);
+        $("nameForm").hidden = true;
+        $("editNameBtn").hidden = false;
+        toast("Name updated");
+      }).catch(function(){ if(btn) btn.disabled = false; if(err) err.textContent = "Could not update name."; });
+    });
     if($("exportBtn")) $("exportBtn").addEventListener("click", exportReflections);
 
     var gateEls = document.querySelectorAll("[data-auth-gate]");
