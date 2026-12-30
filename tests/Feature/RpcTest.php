@@ -421,7 +421,9 @@ class RpcTest extends TestCase
             ->assertSee('Grace')
             ->assertSee($code)
             ->assertSee('Mara Wells')
-            ->assertDontSee('mara@example.com');
+            ->assertDontSee('mara@example.com')
+            ->assertSee('Save as PNG')
+            ->assertSee('html2canvas');
 
         $this->get('/certificate/40D-UNKNOWN')->assertNotFound();
     }

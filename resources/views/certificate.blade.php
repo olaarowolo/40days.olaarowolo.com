@@ -32,8 +32,10 @@
   .sig .role { font-size:12px; color:var(--slate); margin-top:2px; }
   .foot { background:#FCF6F0; border-top:1px solid #FAEEE1; padding:16px 24px; text-align:center; font-size:12px; color:#6D28D9; }
   .foot code { background:#fff; border:1px solid #FAEEE1; border-radius:6px; padding:2px 8px; }
-  .actions { max-width:820px; margin:20px auto 0; text-align:center; }
+  .actions { max-width:820px; margin:20px auto 0; text-align:center; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
   .actions button { background:var(--amber); color:#000; border:none; font:600 14px 'Nunito Sans',sans-serif; padding:12px 24px; border-radius:12px; cursor:pointer; }
+  .actions button.secondary { background:transparent; color:var(--amber-dark); border:2px solid var(--amber); }
+  .actions button:disabled { opacity:.6; cursor:wait; }
   @media print {
     body { background:#fff; padding:0; }
     .actions { display:none; }
@@ -74,6 +76,9 @@
   </div>
   <div class="actions">
     <button onclick="window.print()">Print / save as PDF</button>
+    <button type="button" class="secondary" id="savePngBtn" data-code="{{ $code }}">Save as PNG</button>
   </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="{{ asset('js/certificate.js') }}" defer></script>
 </body>
 </html>
