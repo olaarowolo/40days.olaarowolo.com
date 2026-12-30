@@ -919,6 +919,23 @@ class RpcTest extends TestCase
         $this->assertStringContainsString('Not authorized', $res['error']);
     }
 
+    public function test_completed_mail_includes_physical_signature_note(): void
+    {
+        $mail = new CompletedMail(
+            'grace@example.com',
+            'Grace',
+            40,
+            40,
+            'https://example.com/certificate/40D-TEST1234',
+            '40D-TEST1234',
+            'https://example.com/?magic=abc',
+        );
+        $html = $mail->content()->htmlString;
+        $this->assertStringContainsString('physical signature', $html);
+        $this->assertStringContainsString('Dr. Olasunkanmi Arowolo', $html);
+        $this->assertStringContainsString('mentor', $html);
+    }
+
     public function test_delist_requires_mentor_pin_and_blocks_login(): void
     {
         $token = $this->mentorToken();
