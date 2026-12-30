@@ -44,6 +44,7 @@ class RpcController extends Controller
         'buildInfo' => ['mentee', 'buildInfo'],
         'getMessages' => ['mentee', 'getMessages'],
         'sendMessageToMentor' => ['mentee', 'sendMessageToMentor'],
+        'enrollBeyondSuccess' => ['mentee', 'enrollBeyondSuccess'],
 
         'createInvite' => ['mentor', 'createInvite'],
         'claimInvite' => ['mentor', 'claimInvite'],

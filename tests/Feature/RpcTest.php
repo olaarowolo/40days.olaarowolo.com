@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Mail\CompletedMail;
 use App\Mail\MentorActivityMail;
 use App\Mail\MessageMail;
 use App\Mail\PinResetMail;
+use App\Models\JourneyCompletion;
 use App\Models\Mentee;
 use App\Models\Mentor;
 use App\Models\Response;
@@ -338,6 +340,164 @@ class RpcTest extends TestCase
         $res = $this->rpc('getMenteeProgress', [$token]);
         $this->assertSame('completed', $res['status']);
         $this->assertSame(1, ResponsesArchive::where('mentee_id', 'mentee-1')->count(), 'finalize must be idempotent');
+    }
+
+    public function test_completion_creates_certificate_and_sends_email(): void
+    {
+        $this->mentee->update(['start_date' => now()->subDays(41)->toDateString()]);
+        Response::create([
+            'response_id' => 'resp-1',
+            'mentee_id' => 'mentee-1',
+            'day' => 5,
+            'q1' => 'a',
+            'q2' => 'b',
+            'q3' => 'c',
+            'submitted_at' => now()->subDays(35),
+            'updated_at' => now()->subDays(35),
+        ]);
+
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('getMenteeProgress', [$token]);
+
+        $completion = JourneyCompletion::where('mentee_id', 'mentee-1')->first();
+        $this->assertNotNull($completion);
+        $this->assertSame(1, $completion->days_done);
+        $this->assertMatchesRegularExpression('/^40D-[A-Z0-9]{8}$/', $completion->certificate_code);
+        $this->assertNotNull($completion->certificate_issued_at);
+
+        Mail::assertQueued(CompletedMail::class, fn ($mail) => $mail->recipient === 'grace@example.com'
+            && $mail->certificateCode === $completion->certificate_code);
+
+        $this->assertSame($completion->certificate_code, $res['certificateCode']);
+        $this->assertStringContainsString('/certificate/40D-', $res['certificateUrl']);
+        $this->assertFalse($res['beyondSuccessEnrolled']);
+
+        // Idempotent: a second finalize does not duplicate the record or email.
+        $this->rpc('getMenteeProgress', [$token]);
+        $this->assertSame(1, JourneyCompletion::where('mentee_id', 'mentee-1')->count());
+        Mail::assertQueued(CompletedMail::class, 1);
+    }
+
+    public function test_enroll_beyond_success_records_interest(): void
+    {
+        $this->mentee->update(['start_date' => now()->subDays(41)->toDateString()]);
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $this->rpc('getMenteeProgress', [$token]);
+
+        $res = $this->rpc('enrollBeyondSuccess', [$token]);
+        $this->assertTrue($res['ok']);
+        $this->assertTrue($res['enrolled']);
+
+        $completion = JourneyCompletion::where('mentee_id', 'mentee-1')->first();
+        $this->assertSame('yes', $completion->beyond_success_interested);
+        $this->assertNotNull($completion->beyond_success_enrolled_at);
+
+        $res = $this->rpc('getMenteeProgress', [$token]);
+        $this->assertTrue($res['beyondSuccessEnrolled']);
+    }
+
+    public function test_enroll_beyond_success_requires_completion(): void
+    {
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('enrollBeyondSuccess', [$token]);
+        $this->assertFalse($res['ok']);
+        $this->assertStringContainsString('No completed journey', $res['error']);
+    }
+
+    public function test_certificate_page_renders_and_404s_unknown_code(): void
+    {
+        $this->mentee->update(['start_date' => now()->subDays(41)->toDateString()]);
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('getMenteeProgress', [$token]);
+        $code = $res['certificateCode'];
+
+        $this->get('/certificate/'.$code)
+            ->assertOk()
+            ->assertSee('Grace')
+            ->assertSee($code);
+
+        $this->get('/certificate/40D-UNKNOWN')->assertNotFound();
+    }
+
+    public function test_counters_cap_at_40_days(): void
+    {
+        // Day slots run 0..40 inclusive (41 slots); counters must never exceed 40.
+        $this->mentee->update(['start_date' => now()->subDays(40)->toDateString()]);
+        for ($d = 0; $d <= 40; $d++) {
+            Response::create([
+                'response_id' => 'resp-'.$d,
+                'mentee_id' => 'mentee-1',
+                'day' => $d,
+                'q1' => 'a', 'q2' => 'b', 'q3' => 'c',
+                'submitted_at' => now()->subDays(40 - $d),
+                'updated_at' => now()->subDays(40 - $d),
+            ]);
+        }
+
+        $token = $this->rpc('loginWithPin', [['email' => 'grace@example.com', 'pin' => '1111']])['token'];
+        $res = $this->rpc('getMenteeProgress', [$token]);
+        $this->assertSame(40, $res['completedCount']);
+        $this->assertSame(40, $res['longestStreak']);
+        $this->assertSame(40, $res['bestCalendarStreak']);
+
+        $mentorToken = $this->mentorToken();
+        $row = $this->rpc('listMentees', [$mentorToken])['mentees'][0];
+        $this->assertSame(40, $row['daysDone']);
+        $this->assertSame(40, $row['longestStreak']);
+        $this->assertSame(40, $row['currentStreak']);
+    }
+
+    public function test_backfill_completions_for_already_completed_mentees(): void
+    {
+        $this->mentee->update([
+            'status' => 'completed',
+            'ended_at' => now(),
+            'start_date' => now()->subDays(41)->toDateString(),
+        ]);
+        Response::create([
+            'response_id' => 'resp-1',
+            'mentee_id' => 'mentee-1',
+            'day' => 5,
+            'q1' => 'a', 'q2' => 'b', 'q3' => 'c',
+            'submitted_at' => now()->subDays(35),
+            'updated_at' => now()->subDays(35),
+        ]);
+
+        $cred = Pins::hash('2222');
+        $delisted = Mentee::create([
+            'mentee_id' => 'mentee-2',
+            'name' => 'Delilah',
+            'email' => 'delilah@example.com',
+            'pin_hash' => $cred['hash'],
+            'salt' => $cred['salt'],
+            'mentor_email' => $this->mentor->email,
+            'start_date' => now()->subDays(41)->toDateString(),
+            'status' => 'delisted',
+            'created_at' => now(),
+        ]);
+
+        $this->artisan('app:backfill-completions')->assertSuccessful();
+        $this->assertSame(1, JourneyCompletion::where('mentee_id', 'mentee-1')->count());
+        $this->assertNull(JourneyCompletion::where('mentee_id', $delisted->mentee_id)->first());
+        Mail::assertQueued(CompletedMail::class, 1);
+
+        // Re-running is a no-op: no new records or emails.
+        $this->artisan('app:backfill-completions')->assertSuccessful();
+        $this->assertSame(1, JourneyCompletion::where('mentee_id', 'mentee-1')->count());
+        Mail::assertQueued(CompletedMail::class, 1);
+    }
+
+    public function test_backfill_no_mail_creates_records_without_email(): void
+    {
+        $this->mentee->update([
+            'status' => 'completed',
+            'ended_at' => now(),
+            'start_date' => now()->subDays(41)->toDateString(),
+        ]);
+
+        $this->artisan('app:backfill-completions', ['--no-mail' => true])->assertSuccessful();
+        $this->assertSame(1, JourneyCompletion::where('mentee_id', 'mentee-1')->count());
+        Mail::assertNothingQueued();
     }
 
     public function test_delist_requires_mentor_pin_and_blocks_login(): void

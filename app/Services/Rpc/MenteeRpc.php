@@ -6,11 +6,13 @@ use App\Mail\MentorActivityMail;
 use App\Mail\MessageMail;
 use App\Models\BackdateApproval;
 use App\Models\BlackPagePost;
+use App\Models\JourneyCompletion;
 use App\Models\Mentor;
 use App\Models\MentorComment;
 use App\Models\Message;
 use App\Models\Response;
 use App\Models\ResponsesArchive;
+use App\Support\Completion;
 use App\Support\Journey;
 use App\Support\Streaks;
 use Illuminate\Support\Facades\Mail;
@@ -27,6 +29,7 @@ class MenteeRpc extends Rpc
             throw new \RuntimeException('Mentee not found.');
         }
         Journey::finalizeIfEnded($mentee);
+        $completion = JourneyCompletion::where('mentee_id', $mentee->mentee_id)->first();
         $responses = Response::where('mentee_id', $mentee->mentee_id)->get();
         $byDay = $this->byDay($responses);
         $completed = [];
@@ -45,7 +48,7 @@ class MenteeRpc extends Rpc
             'status' => $mentee->status,
             'endedAt' => $mentee->ended_at?->toISOString(),
             'completed' => $completed,
-            'completedCount' => $count,
+            'completedCount' => min($count, Streaks::JOURNEY_DAYS),
             'currentDay' => $current,
             'currentStreak' => $stats['current'],
             'longestStreak' => $stats['best'],
@@ -60,6 +63,11 @@ class MenteeRpc extends Rpc
             'mentorName' => $mentor?->name ?? '',
             'approvedBackdates' => $this->approvedBackdates($mentee->mentee_id),
             'awaitingApproval' => $this->pendingSubmissionApprovals($mentee->mentee_id, $current, $completed),
+            'certificateUrl' => $completion?->certificate_code
+                ? Completion::certificateUrl($completion->certificate_code) : null,
+            'certificateCode' => $completion?->certificate_code,
+            'beyondSuccessEnrolled' => $completion
+                ? strtolower((string) $completion->beyond_success_interested) === 'yes' : false,
         ];
     }
 
@@ -352,5 +360,31 @@ class MenteeRpc extends Rpc
         Mail::to($mentee->mentor_email)->send(new MessageMail($mentee->mentor_email, $mentee->name, $body));
 
         return ['ok' => true];
+    }
+
+    /** enrollBeyondSuccess(token) — record interest in the Beyond Success programme after completion. */
+    public function enrollBeyondSuccess(array $args): array
+    {
+        $session = $this->requireSession($args[0] ?? null, 'mentee');
+        $mentee = $this->menteeByEmail($session['email']);
+        if (! $mentee) {
+            throw new \RuntimeException('Mentee not found.');
+        }
+        $completion = JourneyCompletion::where('mentee_id', $mentee->mentee_id)->first();
+        if (! $completion) {
+            throw new \RuntimeException('No completed journey found for your account.');
+        }
+        if (strtolower((string) $completion->beyond_success_interested) !== 'yes') {
+            $completion->update([
+                'beyond_success_interested' => 'yes',
+                'beyond_success_enrolled_at' => now(),
+            ]);
+        }
+
+        return [
+            'ok' => true,
+            'enrolled' => true,
+            'url' => 'https://olaarowolo.com/beyond-success',
+        ];
     }
 }

@@ -79,6 +79,7 @@ class Journey
             return $mentee->status !== self::ACTIVE;
         }
         self::end($mentee, self::COMPLETED);
+        Completion::handle($mentee);
 
         return true;
     }

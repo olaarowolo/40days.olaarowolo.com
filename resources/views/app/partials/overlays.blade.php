@@ -15,6 +15,13 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         Fill previous day
       </button>
+      <button type="button" class="btn btn-secondary" id="certificateBtn" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>
+        View certificate
+      </button>
+      <button type="button" class="btn btn-primary" id="beyondSuccessBtn" hidden>
+        Join Beyond Success
+      </button>
     </div>
   </div>
 </div>

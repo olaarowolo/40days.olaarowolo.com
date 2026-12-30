@@ -348,6 +348,10 @@
       session = { token:null, role:null, firstName:"", email:"" };
       return Promise.resolve({ok:true});
     },
+    enrollBeyondSuccess: function(){
+      if(hasServer) return callServer("enrollBeyondSuccess", session.token);
+      return Promise.resolve({ok:false,error:"Beyond Success enrolment requires the hosted tracker."});
+    },
     restartJourney: function(){
       if(hasServer) return callServer("restartJourney", session.token);
       var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
@@ -383,7 +387,7 @@
       var me = localResolve(session.token); if(!me) return Promise.resolve({ok:false,error:"Session expired."});
       var all = localResponses(); var rows = all[me.id] || {};
       var completed = {}; Object.keys(rows).forEach(function(d){ completed[d]=true; });
-      var count = Object.keys(completed).length;
+      var count = Math.min(Object.keys(completed).length, TOTAL_DAYS);
       var m = findMenteeById(me.id);
       var current = currentDayFromStartLocal(m);
       var st = computeStreak(completed);
@@ -457,7 +461,7 @@
         Object.keys(rows).forEach(function(d){ completed[d]=true; });
         var st = computeStreak(completed);
         var lastAt = m.lastAccessAt || lastActivityFromRows(rows);
-        return { menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt, daysDone:Object.keys(completed).length, currentStreak:st.current, longestStreak:st.longest, currentDay:1 };
+        return { menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt, daysDone:Math.min(Object.keys(completed).length, TOTAL_DAYS), currentStreak:st.current, longestStreak:st.longest, currentDay:1 };
       }).filter(Boolean);
       return Promise.resolve({ok:true, mentees:out});
     },
@@ -474,7 +478,7 @@
       var cur = currentDayFromStartLocal(m);
       var ap = localApprovals(); var approved = [];
       Object.keys(ap).forEach(function(k){ (ap[k]||[]).forEach(function(a){ if(String(a.MenteeId||a.menteeId||'')===menteeId && String(a.Used||'').toLowerCase()!=='yes'){ var d=parseInt(a.Day||a.day,10); if(d>=0&&d<=TOTAL_DAYS) approved.push(d); } }); });
-      return Promise.resolve({ok:true, mentee:{ menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt, startDate:m.startDate||null }, responses:responses, comments:flat, progress:{ completed:completed, completedCount:Object.keys(completed).length, currentDay:cur, currentStreak:st.current, longestStreak:st.longest, approvedBackdates:approved, awaitingApproval:localAwaitingApproval(menteeId, cur, completed) }});
+      return Promise.resolve({ok:true, mentee:{ menteeId:m.menteeId, firstName:m.firstName, email:m.email, mentorEmail:m.mentorEmail||"olaarowolo.uk@gmail.com", createdAt:m.createdAt, lastAccessAt:lastAt, startDate:m.startDate||null }, responses:responses, comments:flat, progress:{ completed:completed, completedCount:Math.min(Object.keys(completed).length, TOTAL_DAYS), currentDay:cur, currentStreak:st.current, longestStreak:st.longest, approvedBackdates:approved, awaitingApproval:localAwaitingApproval(menteeId, cur, completed) }});
     },
     addComment: function(payload){
       if(hasServer) return callServer("addComment", session.token, payload);
@@ -576,7 +580,7 @@
     for(var i=1;i<nums.length;i++){ if(nums[i]===nums[i-1]+1){ run++; } else { run=1; } if(run>longest) longest=run; }
     var cur=1;
     for(var j=nums.length-1;j>0;j--){ if(nums[j]===nums[j-1]+1){ cur++; } else { break; } }
-    return { current:cur, longest:longest };
+    return { current:Math.min(cur, TOTAL_DAYS), longest:Math.min(longest, TOTAL_DAYS) };
   }
 
   function lastActivityFromRows(rows){
@@ -601,7 +605,7 @@
     if(set[localKey(cursor)]){ current=1; var c=new Date(cursor.getTime()-86400000); while(set[localKey(c)]){ current++; c=new Date(c.getTime()-86400000); } }
     var lastKey = keys.length ? keys[keys.length-1] : null;
     var daysSinceLast = lastKey ? Math.round((keyMs(todayKey)-keyMs(lastKey))/86400000) : null;
-    return { current:current, longest:longest, lastKey:lastKey, todayKey:todayKey, broken: !!lastKey && daysSinceLast>=2 };
+    return { current:Math.min(current, TOTAL_DAYS), longest:Math.min(longest, TOTAL_DAYS), lastKey:lastKey, todayKey:todayKey, broken: !!lastKey && daysSinceLast>=2 };
   }
 
   function formatDateTime(iso){
@@ -1078,17 +1082,17 @@
   }
 
   // ---------- Mentee tracker ----------
-  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false, readOnly:false, approvedBackdates:[], awaitingApproval:[], status:"active" };
+  var mstate = { day:1, completed:{}, currentStreak:0, longestStreak:0, lastSaved:null, currentDay:1, restarted:false, readOnly:false, approvedBackdates:[], awaitingApproval:[], status:"active", certificateUrl:null, beyondSuccessEnrolled:false };
 
   function renderRing(){
-    var done = Object.keys(mstate.completed).length;
+    var done = Math.min(Object.keys(mstate.completed).length, TOTAL_DAYS);
     var circumference = 226.2;
     $("ringFill").style.strokeDashoffset = String(circumference * (1 - done/TOTAL_DAYS));
     $("ringText").innerHTML = done + "/" + TOTAL_DAYS + "<small>days</small>";
     renderStats(done);
   }
   function renderStats(done){
-    if(typeof done !== "number") done = Object.keys(mstate.completed).length;
+    if(typeof done !== "number") done = Math.min(Object.keys(mstate.completed).length, TOTAL_DAYS);
     var s = computeStreak(mstate.completed);
     mstate.currentStreak = s.current; mstate.longestStreak = s.longest;
     $("statStreak").textContent = s.current;
@@ -1278,7 +1282,7 @@
   }
   function updateHomeStatsFromState(){
     if(!$("homeStatA")) return;
-    var done = Object.keys(mstate.completed).length;
+    var done = Math.min(Object.keys(mstate.completed).length, TOTAL_DAYS);
     var s = computeStreak(mstate.completed);
     setHomeStat(s.current,"Day streak",s.longest,"Best streak",done,"Days done");
   }
@@ -1358,6 +1362,8 @@
       mstate.approvedBackdates = p.approvedBackdates || [];
       mstate.awaitingApproval = p.awaitingApproval || [];
       mstate.status = p.status || "active";
+      mstate.certificateUrl = p.certificateUrl || null;
+      mstate.beyondSuccessEnrolled = !!p.beyondSuccessEnrolled;
       mstate.posts = posts || [];
       if(p.firstName) session.firstName = p.firstName;
       updateGreeting(); renderBlackPage();
@@ -1374,8 +1380,21 @@
         $("haltMsg").textContent = "Congratulations! You have finished your 40-day journey. You completed "
           + (p.completedCount || 0) + " of 40 days with a longest streak of " + (p.bestCalendarStreak || p.longestStreak || 0)
           + " days. All your reflections have been archived and remain viewable \u2014 the form is now read-only.";
+        var certBtn = $("certificateBtn");
+        if(certBtn){
+          certBtn.hidden = !mstate.certificateUrl;
+          if(mstate.certificateUrl) certBtn.setAttribute("data-url", mstate.certificateUrl);
+        }
+        var bsBtn = $("beyondSuccessBtn");
+        if(bsBtn){
+          bsBtn.hidden = false;
+          bsBtn.textContent = mstate.beyondSuccessEnrolled ? "Beyond Success \u2014 interest recorded" : "Join Beyond Success";
+          bsBtn.disabled = !!mstate.beyondSuccessEnrolled;
+        }
         $("haltModal").hidden = false;
       } else if(p.streakBroken && !mstate.restarted){
+        $("certificateBtn").hidden = true;
+        $("beyondSuccessBtn").hidden = true;
         var when = p.lastSubmitDate || "your last visit";
         $("haltMsg").textContent = "Your last reflection was on " + when + ". You missed a day, so your "
           + (p.calendarStreak || 0) + "-day streak was reset. You can either restart the journey, or ask your mentor to approve backdating the previous day (" 
@@ -1468,30 +1487,34 @@
       grid.appendChild(e); return;
     }
     var active = mentorState.mentees.filter(function(m){ return !m.status || m.status === "active"; });
-    var archived = mentorState.mentees.filter(function(m){ return m.status && m.status !== "active"; });
+    var completed = mentorState.mentees.filter(function(m){ return m.status === "completed"; });
+    var uncompleted = mentorState.mentees.filter(function(m){ return m.status && m.status !== "active" && m.status !== "completed"; });
     active.forEach(function(m){ grid.appendChild(makeMenteeCard(m)); });
-    if(!active.length && archived.length){
+    if(!active.length && (completed.length || uncompleted.length)){
       var none = document.createElement("div"); none.className = "bp-empty";
       none.style.background = "var(--color-muted)"; none.style.color = "var(--color-muted-foreground)";
       none.style.borderColor = "var(--color-border)";
       none.textContent = "No active mentees. Invite a mentee or reopen an archived one below.";
       grid.appendChild(none);
     }
-    if(archived.length){
+    function archivedSection(title, rows){
+      if(!rows.length) return;
       var sec = document.createElement("div"); sec.className = "archived-section";
       var toggle = document.createElement("button");
       toggle.type = "button"; toggle.className = "btn btn-ghost archived-toggle";
       toggle.setAttribute("aria-expanded", "false");
-      toggle.textContent = "Archived mentees (" + archived.length + ")";
+      toggle.textContent = title + " (" + rows.length + ")";
       var list = document.createElement("div"); list.className = "archived-list"; list.hidden = true;
       toggle.addEventListener("click", function(){
         list.hidden = !list.hidden;
         toggle.setAttribute("aria-expanded", list.hidden ? "false" : "true");
       });
-      archived.forEach(function(m){ list.appendChild(makeMenteeCard(m)); });
+      rows.forEach(function(m){ list.appendChild(makeMenteeCard(m)); });
       sec.appendChild(toggle); sec.appendChild(list);
       grid.appendChild(sec);
     }
+    archivedSection("Completed", completed);
+    archivedSection("Uncompleted", uncompleted);
   }
   function openMentee(id){
     mentorState.selectedId = id;
@@ -1964,6 +1987,21 @@
     $("fillPrevBtn").addEventListener("click", function(){
       var day = parseInt($("fillPrevBtn").getAttribute("data-day") || "0", 10);
       if(day >= 0){ $("haltModal").hidden = true; loadDay(day); }
+    });
+    $("certificateBtn").addEventListener("click", function(){
+      var url = this.getAttribute("data-url");
+      if(url) window.open(url, "_blank", "noopener");
+    });
+    $("beyondSuccessBtn").addEventListener("click", function(){
+      var btn = this;
+      if(btn.disabled) return;
+      btn.disabled = true;
+      api.enrollBeyondSuccess().then(function(res){
+        if(!res.ok){ btn.disabled = false; toast(res.error || "Could not record your interest."); return; }
+        btn.textContent = "Beyond Success \u2014 interest recorded";
+        toast("Interest recorded \u2014 complete your enrolment at olaarowolo.com/beyond-success");
+        window.open("https://olaarowolo.com/beyond-success", "_blank", "noopener");
+      });
     });
 
     var loginToken = (function(){

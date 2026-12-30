@@ -43,9 +43,9 @@ class Streaks
         }
 
         return [
-            'current' => $current,
-            'best' => $best,
-            'daysDone' => $daysDone,
+            'current' => min($current, self::JOURNEY_DAYS),
+            'best' => min($best, self::JOURNEY_DAYS),
+            'daysDone' => min($daysDone, self::JOURNEY_DAYS),
             'broken' => self::isBroken($mentee, $byDay),
         ];
     }
@@ -120,7 +120,12 @@ class Streaks
         }
         $lastKey = $keys ? $keys[count($keys) - 1] : null;
 
-        return ['current' => $current, 'longest' => $longest, 'lastKey' => $lastKey, 'todayKey' => $todayKey];
+        return [
+            'current' => min($current, self::JOURNEY_DAYS),
+            'longest' => min($longest, self::JOURNEY_DAYS),
+            'lastKey' => $lastKey,
+            'todayKey' => $todayKey,
+        ];
     }
 
     /**
